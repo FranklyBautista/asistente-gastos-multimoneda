@@ -84,6 +84,41 @@ body {
   box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.8);
 }
 
+/*
+ * Monedas orbitando el total, como en la app: cada burbuja da una vuelta cada 30 s en sentido
+ * horario. Gira hasta el ángulo, se aleja del centro y deshace el giro: en todo momento es solo
+ * una traslación, así el texto queda derecho y la caja no ocupa más que la burbuja (girar una
+ * capa entera y contra-girar cada burbuja infla el desborde y da scroll horizontal). El ángulo
+ * inicial lo pone un animation-delay negativo. Con "reducir movimiento" no hay animación y
+ * quedan quietas en su posición inicial.
+ */
+@keyframes orbit-spin {
+  from {
+    transform: rotate(0deg) translateX(var(--orbit-r)) rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg) translateX(var(--orbit-r)) rotate(-360deg);
+  }
+}
+
+/* Se pausa con el mouse o el foco de teclado sobre una moneda, para poder hacer clic. */
+@utility orbit-track {
+  &:has(a:hover, a:focus-visible) {
+    --orbit-play: paused;
+  }
+}
+
+/* Todas las burbujas leen la misma variable: se pausan y retoman en el mismo cuadro. */
+@utility orbit-spin {
+  @media (prefers-reduced-motion: no-preference) {
+    animation-name: orbit-spin;
+    animation-duration: 30s;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    animation-play-state: var(--orbit-play, running);
+  }
+}
+
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {
