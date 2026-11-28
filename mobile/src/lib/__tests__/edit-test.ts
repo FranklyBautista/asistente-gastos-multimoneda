@@ -25,13 +25,15 @@ test("al cambiar el tipo se propone la primera categoría del nuevo tipo", () =>
   expect(pickCategory([], "comida")).toBeUndefined();
 });
 
-test("el monto acepta coma o punto y rechaza cero, negativos y texto", () => {
+test("el monto acepta coma o punto y rechaza cero, negativos, texto y montos enormes", () => {
   expect(parseAmount("12,50")).toBe(12.5);
   expect(parseAmount(" 7.25 ")).toBe(7.25);
   expect(parseAmount("0")).toBeNull();
   expect(parseAmount("-3")).toBeNull();
   expect(parseAmount("")).toBeNull();
   expect(parseAmount("abc")).toBeNull();
+  expect(parseAmount("99999999999999")).toBe(99999999999999);
+  expect(parseAmount("100000000000000")).toBeNull();
 });
 
 test("los errores de la base se traducen igual que en la web", () => {

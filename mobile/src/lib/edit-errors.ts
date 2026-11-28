@@ -8,7 +8,7 @@ export const EDIT_ERRORS: Record<string, string> = {
   transaction_not_found: "Ese movimiento ya no existe o se deshizo.",
   account_not_found: "Esa cuenta no existe.",
   category_mismatch: "Elige una categoría que corresponda al tipo de movimiento.",
-  invalid_amount: "El monto debe ser mayor que cero.",
+  invalid_amount: "El monto debe ser mayor que cero y menor que 100 billones.",
   invalid_kind: "Elige si es un gasto o un ingreso.",
   rate_unavailable: "Todavía no hay tasa guardada para esa moneda; inténtalo más tarde.",
   debt_linked:
@@ -16,6 +16,9 @@ export const EDIT_ERRORS: Record<string, string> = {
 };
 
 export const DEBT_LINKED_MESSAGE = EDIT_ERRORS.debt_linked;
+
+/** Tope de edit_transaction (migración 20261127120000_audit_fixes): 1e14 o más no cabe. */
+export const MAX_AMOUNT = 1e14;
 
 /** El mensaje de un error de la base (el código va dentro del texto), o uno genérico. */
 export function editErrorMessage(message: string | undefined): string {

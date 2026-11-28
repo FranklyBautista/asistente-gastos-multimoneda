@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { Button, styles } from "@/components/ui";
@@ -46,6 +46,24 @@ export function LockScreen() {
           />
         ) : null}
       </View>
+    </View>
+  );
+}
+
+/**
+ * Envuelve la app que queda debajo de LockScreen. La tapa solo la oculta a la vista: sin esto,
+ * TalkBack (y VoiceOver) seguirían leyendo los saldos detrás de ella, porque
+ * accessibilityViewIsModal solo funciona en iOS.
+ */
+export function HiddenWhileLocked({ children }: { children: ReactNode }) {
+  const { locked } = useAppLock();
+  return (
+    <View
+      style={{ flex: 1 }}
+      importantForAccessibility={locked ? "no-hide-descendants" : "auto"}
+      accessibilityElementsHidden={locked}
+    >
+      {children}
     </View>
   );
 }

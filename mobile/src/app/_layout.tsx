@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
-import { LockScreen } from "@/components/lock-screen";
+import { HiddenWhileLocked, LockScreen } from "@/components/lock-screen";
 import { AppLockProvider } from "@/lib/app-lock-provider";
 import { AuthProvider } from "@/lib/auth";
 import { colors } from "@/theme";
@@ -31,23 +31,25 @@ export default function RootLayout() {
         <AppLockProvider>
           <ThemeProvider value={theme}>
             <StatusBar style="light" />
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="(panel)" />
-              <Stack.Screen name="(cuenta)" />
-              <Stack.Screen
-                name="vincular"
-                options={{
-                  headerShown: true,
-                  title: "Vincular con Telegram",
-                  presentation: "modal",
-                }}
-              />
-              <Stack.Screen
-                name="editar/[id]"
-                options={{ headerShown: true, title: "Editar movimiento" }}
-              />
-              <Stack.Screen name="perfil" options={{ headerShown: true, title: "Perfil" }} />
-            </Stack>
+            <HiddenWhileLocked>
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="(panel)" />
+                <Stack.Screen name="(cuenta)" />
+                <Stack.Screen
+                  name="vincular"
+                  options={{
+                    headerShown: true,
+                    title: "Vincular con Telegram",
+                    presentation: "modal",
+                  }}
+                />
+                <Stack.Screen
+                  name="editar/[id]"
+                  options={{ headerShown: true, title: "Editar movimiento" }}
+                />
+                <Stack.Screen name="perfil" options={{ headerShown: true, title: "Perfil" }} />
+              </Stack>
+            </HiddenWhileLocked>
             <LockScreen />
           </ThemeProvider>
         </AppLockProvider>

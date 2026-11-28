@@ -143,11 +143,12 @@ def choose_debt_text(outcome: ChooseDebt) -> str:
     return f"Tienes varias deudas pendientes con {escape(outcome.payment.counterparty)}. ¿Cuál es?"
 
 
-def _pick_label(debt: Debt) -> str:
+def _pick_label(debt: Debt, tz: ZoneInfo) -> str:
+    """Botón para elegir la deuda; la fecha va en la zona del usuario, como en debt_line."""
     label = f"{format_money(debt.remaining, debt.currency)}"
     if debt.description:
         label += f" · {debt.description}"
-    return f"{label} · {debt.incurred_at.strftime('%d/%m')}"
+    return f"{label} · {debt.incurred_at.astimezone(tz).strftime('%d/%m')}"
 
 
 def choose_account_text(outcome: ChooseAccount) -> str:
@@ -224,7 +225,8 @@ def render(
         case NoMatchingDebt():
             return no_match_text(outcome, user), None, HTML
         case ChooseDebt(token=token, candidates=candidates):
-            labels = [_pick_label(d) for d in candidates]
+            tz = ZoneInfo(user.timezone)
+            labels = [_pick_label(d, tz) for d in candidates]
             return choose_debt_text(outcome), debt_pick_keyboard(token, labels), HTML
         case ChooseAccount(token=token, accounts=accounts):
             names = [a.name for a in accounts]

@@ -98,7 +98,9 @@ test("un monto inválido no se envía", async () => {
   await fireEvent.changeText(await screen.findByLabelText("Monto en USD"), "0");
   await fireEvent.press(screen.getByText("Guardar cambios"));
 
-  expect(screen.getByText("El monto debe ser mayor que cero.")).toBeTruthy();
+  expect(
+    screen.getByText("El monto debe ser mayor que cero y menor que 100 billones."),
+  ).toBeTruthy();
   expect(editTransaction).not.toHaveBeenCalled();
 });
 
