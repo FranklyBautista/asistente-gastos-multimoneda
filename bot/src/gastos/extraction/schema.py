@@ -200,3 +200,13 @@ class Extraction(LLMOutput):
     budget: ParsedBudget | None = Field(default=None, description="Solo con intent set_budget")
     clarification: Clarification | None = None
     confidence: float = Field(ge=0, le=1)
+
+    def amounts(self) -> list[float]:
+        """Todos los montos que dijo el LLM, para revisar que quepan antes de usarlos."""
+        found: list[float | None] = [t.amount for t in self.transactions]
+        if self.exchange is not None:
+            found += [self.exchange.from_amount, self.exchange.to_amount]
+        for part in (self.correction, self.debt, self.debt_payment, self.budget):
+            if part is not None:
+                found.append(part.amount)
+        return [a for a in found if a is not None]

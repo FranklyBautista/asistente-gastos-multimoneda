@@ -7,6 +7,7 @@ from datetime import timedelta
 
 import structlog
 from aiogram import Bot, Dispatcher
+from aiogram.exceptions import TelegramForbiddenError
 from aiogram.types import BotCommand
 
 from gastos.chat.dispatcher import build_dispatcher
@@ -43,7 +44,7 @@ from gastos.services.rates import RateService
 from gastos.services.transactions import TransactionService
 from gastos.services.updates import UpdateLedger
 from gastos.services.users import UserService
-from gastos.services.weekly_summary import WeeklySummaryService
+from gastos.services.weekly_summary import RecipientUnreachable, WeeklySummaryService
 
 COMMANDS = [
     BotCommand(command="start", description="Configurar moneda, tasa de Bs y zona horaria"),
@@ -147,6 +148,7 @@ async def main() -> None:
         send_hour=settings.weekly_summary_hour,
         debts=debt_repo,
         runway=queries,
+        allowed_ids=settings.allowed_telegram_ids,
     )
     updates = UpdateLedger(UpdateRepository(pool))
     dp = build_dispatcher(
@@ -165,7 +167,11 @@ async def main() -> None:
 
     async def send_summary(user: User, text: str) -> None:
         # En un chat privado, el id del chat es el id de Telegram del usuario.
-        await bot.send_message(user.telegram_id, text)
+        try:
+            await bot.send_message(user.telegram_id, text)
+        except TelegramForbiddenError as exc:
+            # Bloqueó el bot o borró su cuenta: reintentar no sirve hasta la semana que viene.
+            raise RecipientUnreachable from exc
 
     async def database_ok() -> bool:
         return await ping(pool)

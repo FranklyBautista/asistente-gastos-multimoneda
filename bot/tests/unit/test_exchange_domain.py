@@ -76,3 +76,8 @@ def test_diferencia_contra_la_referencia() -> None:
 def test_borrador_rechaza_montos_no_positivos() -> None:
     with pytest.raises(ValueError):
         ExchangeDraft("USDT", "VES", D(0), None, None)
+
+
+def test_un_monto_que_se_redondea_a_cero_no_se_completa() -> None:
+    # 0,0001 Bs a 1000 Bs por USDT son 0,0000001 USDT: con seis decimales queda en cero.
+    assert complete_amounts(D("0.0001"), None, D(1000), VES_TO_USDT) is None

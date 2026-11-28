@@ -13,6 +13,10 @@ from gastos.domain.currency import Currency
 DECIMALS: Final[dict[Currency, int]] = {"VES": 2, "COP": 0, "USD": 2, "USDT": 2}
 SYMBOLS: Final[dict[Currency, str]] = {"VES": "Bs", "COP": "COP", "USD": "USD", "USDT": "USDT"}
 
+# Tope de los montos: las columnas numeric(20, 6) guardan menos de 1e14 (y edit_transaction
+# rechaza desde ahí, migración 20261127120000_audit_fixes).
+MAX_AMOUNT: Final = 10**14
+
 
 def format_number(value: Decimal, decimals: int) -> str:
     """1234.5 → "1.234,50", como se escriben los montos en Venezuela y Colombia."""

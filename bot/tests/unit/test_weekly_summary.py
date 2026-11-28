@@ -16,6 +16,7 @@ from gastos.domain.user import User
 from gastos.services.rates import RateService
 from gastos.services.weekly_summary import (
     SUMMARY_PROMPT_VERSION,
+    RecipientUnreachable,
     WeeklySummaryService,
     template_text,
 )
@@ -108,6 +109,7 @@ def service(
     users: tuple[User, ...] = (USER,),
     sent: FakeSentSummaries | None = None,
     debts: FakeDebtStore | None = None,
+    allowed_ids: tuple[int, ...] | None = None,
     clock: Callable[[], datetime] = lambda: NOW,
 ) -> tuple[WeeklySummaryService, FakeLLM]:
     llm = FakeLLM(*llm_responses)
@@ -119,6 +121,7 @@ def service(
         FakeRecipients(*users),
         send_hour=18,
         debts=debts,
+        allowed_ids=allowed_ids,
         clock=clock,
     )
     return summaries, llm
@@ -273,3 +276,31 @@ async def test_las_deudas_pendientes_van_aparte_y_sin_llm() -> None:
     assert summary.text.endswith("📒 Deudas pendientes: debes 20,00 USD. Detalle en /deudas.")
     _, prompt = llm.calls[0]
     assert "Miguel" not in prompt and "deuda" not in prompt.lower()
+
+
+async def test_si_bloqueo_el_bot_no_se_reintenta_esa_semana() -> None:
+    sent = FakeSentSummaries()
+    summaries, _ = service(GOOD, GOOD, sent=sent)
+    tries = 0
+
+    async def blocked(user: User, text: str) -> None:
+        nonlocal tries
+        tries += 1
+        raise RecipientUnreachable
+
+    assert await summaries.send_due(blocked) == 0
+    assert await summaries.send_due(blocked) == 0  # la siguiente corrida no lo intenta
+    assert tries == 1
+    assert sent.released == []  # la reserva queda tomada hasta la semana que viene
+
+
+async def test_quien_sale_de_la_lista_blanca_no_recibe_el_resumen() -> None:
+    other = make_user(333, onboarded=True)
+    summaries, _ = service(GOOD, GOOD, users=(USER, other), allowed_ids=(333,))
+    delivered: list[int] = []
+
+    async def send(user: User, text: str) -> None:
+        delivered.append(user.telegram_id)
+
+    assert await summaries.send_due(send) == 1
+    assert delivered == [333]
