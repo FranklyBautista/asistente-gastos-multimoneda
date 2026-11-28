@@ -7,7 +7,13 @@ from uuid import uuid4
 
 import pytest
 
-from gastos.chat.handlers.debts import debt_line, debt_list_text, no_match_text, payment_text
+from gastos.chat.handlers.debts import (
+    _pick_label,
+    debt_line,
+    debt_list_text,
+    no_match_text,
+    payment_text,
+)
 from gastos.domain.conversion import Rate
 from gastos.domain.debt import (
     Debt,
@@ -462,3 +468,11 @@ def test_el_resumen_suma_lo_pendiente_por_moneda() -> None:
         "📒 Deudas pendientes: debes 20,00 USD; te deben 50.000 COP. Detalle en /deudas."
     )
     assert debts_section([]) is None
+
+
+def test_el_boton_de_elegir_deuda_usa_la_fecha_local() -> None:
+    from zoneinfo import ZoneInfo
+
+    # 21:00 del 9 de noviembre en Caracas ya es 10 de noviembre en UTC.
+    late = debt(description="almuerzo", incurred_at=datetime(2026, 11, 10, 1, 0, tzinfo=UTC))
+    assert _pick_label(late, ZoneInfo("America/Caracas")).endswith("· 09/11")

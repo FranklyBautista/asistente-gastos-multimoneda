@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { EDIT_ERRORS, editErrorMessage } from "@/lib/edit-errors";
+import { EDIT_ERRORS, MAX_AMOUNT, editErrorMessage } from "@/lib/edit-errors";
 import { CODE_PATTERN, linkErrorMessage, normalizeCode } from "@/lib/link-errors";
 import { createClient } from "@/lib/supabase/server";
 
@@ -87,7 +87,9 @@ export async function editTransaction(
   const amount = Number(String(formData.get("amount") ?? "").replace(",", "."));
   const account = String(formData.get("account") ?? "");
   const category = String(formData.get("category") ?? "");
-  if (!Number.isFinite(amount) || amount <= 0) return { error: EDIT_ERRORS.invalid_amount };
+  if (!Number.isFinite(amount) || amount <= 0 || amount >= MAX_AMOUNT) {
+    return { error: EDIT_ERRORS.invalid_amount };
+  }
   if (!UUID.test(account)) return { error: EDIT_ERRORS.account_not_found };
   if (!UUID.test(category)) return { error: EDIT_ERRORS.category_mismatch };
 
