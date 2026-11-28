@@ -107,7 +107,7 @@ export default function CurrencyScreen() {
                 void movements.refetch();
               }
             }}
-            tintColor={colors.lime}
+            tintColor={colors.accent}
           />
         }
       />

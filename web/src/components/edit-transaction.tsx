@@ -11,7 +11,7 @@ import { CURRENCY_LABELS, type Kind, KIND_LABELS } from "@/lib/format";
 const DEBT_CATEGORIES = ["pago de deudas", "cobro de deudas"];
 
 const field =
-  "rounded-[18px] border border-line bg-[linear-gradient(180deg,rgba(22,40,26,.8),rgba(9,18,11,.9))]";
+  "rounded-[18px] border border-line bg-[linear-gradient(180deg,rgba(30,35,41,.9),rgba(20,22,27,.95))]";
 
 export function EditTransactionForm({
   transaction,
@@ -45,15 +45,15 @@ export function EditTransactionForm({
 
   return (
     <form action={action} className="flex flex-col gap-3">
-      <section className="flex flex-col items-center gap-3.5 rounded-3xl border border-lime/20 bg-[linear-gradient(180deg,#0f1e12,#070e08)] p-5 shadow-[0_0_40px_-10px_rgba(141,251,134,.25),inset_0_1px_0_rgba(255,255,255,.05)]">
+      <section className="flex flex-col items-center gap-3.5 rounded-3xl border border-accent/20 bg-[linear-gradient(180deg,#1e2329,#14161b)] p-5 shadow-[0_0_40px_-10px_rgba(0,0,0,.5),inset_0_1px_0_rgba(255,255,255,.05)]">
         <label htmlFor="monto" className="text-xs font-bold tracking-[.08em] text-muted uppercase">
           Monto
         </label>
-        <div className="flex items-baseline justify-center gap-2 rounded-2xl px-3 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-lime">
-          <span className="text-lg font-bold text-lime-soft">{CURRENCY_LABELS[currency]}</span>
+        <div className="flex items-baseline justify-center gap-2 rounded-2xl px-3 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent">
+          <span className="text-lg font-bold text-accent-soft">{CURRENCY_LABELS[currency]}</span>
           <input
             id="monto"
-            className="max-w-[10ch] min-w-[2ch] bg-transparent text-[42px] [field-sizing:content] font-extrabold tracking-tight caret-lime outline-none [appearance:textfield] focus-visible:outline-none [&::-webkit-inner-spin-button]:appearance-none"
+            className="max-w-[10ch] min-w-[2ch] bg-transparent text-[42px] [field-sizing:content] font-extrabold tracking-tight caret-accent outline-none [appearance:textfield] focus-visible:outline-none [&::-webkit-inner-spin-button]:appearance-none"
             name="amount"
             type="number"
             inputMode="decimal"
@@ -75,7 +75,7 @@ export function EditTransactionForm({
                 onChange={() => setKind(k)}
                 className="peer absolute inset-0 cursor-pointer opacity-0"
               />
-              <span className="flex h-[52px] items-center gap-2.5 rounded-full border border-line pr-3 pl-2.5 text-sm font-bold text-[#c9d8cb] peer-checked:border-transparent peer-checked:bg-[linear-gradient(140deg,#c2ffae,#7bf27a)] peer-checked:text-on-lime peer-checked:shadow-[0_8px_22px_-8px_rgba(110,240,120,.6)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lime">
+              <span className="flex h-[52px] items-center gap-2.5 rounded-full border border-line pr-3 pl-2.5 text-sm font-bold text-[#b7bdc6] peer-checked:border-transparent peer-checked:bg-[linear-gradient(140deg,#eaecef,#eaecef)] peer-checked:text-on-accent peer-checked:shadow-[0_8px_22px_-8px_rgba(0,0,0,.6)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
                 <span className="grid size-[30px] place-items-center rounded-full border-[1.5px] border-current">
                   {k === "income" ? (
                     <ArrowInIcon className="size-4" strokeWidth={2.2} />
@@ -96,7 +96,7 @@ export function EditTransactionForm({
           <span className="text-sm font-semibold">{dateLabel}</span>
         </div>
         <label
-          className={`${field} flex flex-col gap-0.5 px-4 py-2.5 has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-2 has-[select:focus-visible]:outline-lime`}
+          className={`${field} flex flex-col gap-0.5 px-4 py-2.5 has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-2 has-[select:focus-visible]:outline-accent`}
         >
           <span className="text-xs text-muted">Cuenta (define la moneda)</span>
           <select
@@ -126,7 +126,7 @@ export function EditTransactionForm({
                 defaultChecked={c.id === current}
                 className="peer absolute inset-0 cursor-pointer opacity-0"
               />
-              <span className="grid h-9 place-items-center rounded-full bg-background px-3.5 text-[13px] font-semibold text-[#d8e6da] peer-checked:bg-lime peer-checked:font-bold peer-checked:text-on-lime peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lime">
+              <span className="grid h-9 place-items-center rounded-full bg-background px-3.5 text-[13px] font-semibold text-[#eaecef] peer-checked:bg-accent peer-checked:font-bold peer-checked:text-on-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
                 {c.name}
               </span>
             </label>
@@ -135,7 +135,7 @@ export function EditTransactionForm({
       </fieldset>
 
       {transaction.rawText ? (
-        <figure className="m-0 flex items-start gap-2.5 rounded-[18px] border border-dashed border-lime/25 px-4 py-3 text-muted">
+        <figure className="m-0 flex items-start gap-2.5 rounded-[18px] border border-dashed border-accent/25 px-4 py-3 text-muted">
           <SendIcon className="mt-0.5 size-[18px] flex-none" strokeWidth={1.8} />
           <figcaption className="flex flex-col gap-0.5 text-xs">
             Lo que escribiste en Telegram
@@ -150,7 +150,7 @@ export function EditTransactionForm({
         </p>
       ) : null}
       <button
-        className="btn-lime mt-2 h-[54px] w-full rounded-full text-[15px] font-bold disabled:opacity-60"
+        className="btn-accent mt-2 h-[54px] w-full rounded-full text-[15px] font-bold disabled:opacity-60"
         disabled={pending}
       >
         {pending ? "Guardando…" : "Guardar cambios"}

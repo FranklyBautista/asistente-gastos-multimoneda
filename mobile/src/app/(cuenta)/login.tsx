@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, Text, View } from "react-native";
 import { Button, Field, Screen, styles } from "@/components/ui";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
+import { colors } from "@/theme";
 
 export default function LoginScreen() {
   // auth/callback manda aquí con ?error=confirmacion si el enlace del correo no sirvió.
@@ -65,7 +66,7 @@ export default function LoginScreen() {
           ) : null}
           <Button label={busy ? "Entrando…" : "Entrar"} onPress={signIn} disabled={busy} />
           <Link href="/registro" style={[styles.muted, { textAlign: "center", padding: 12 }]}>
-            ¿No tienes cuenta? <Text style={{ color: "#8dfb86" }}>Regístrate</Text>
+            ¿No tienes cuenta? <Text style={{ color: colors.accent }}>Regístrate</Text>
           </Link>
         </View>
       </Screen>

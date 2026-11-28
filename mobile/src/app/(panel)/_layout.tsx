@@ -10,7 +10,7 @@ import { colors } from "@/theme";
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
 function icon(name: IconName) {
-  // Los tintes de la barra son strings (colors.lime y colors.muted).
+  // Los tintes de la barra son strings (colors.accent y colors.muted).
   function TabIcon({ color, size }: { color: ColorValue; size: number }) {
     return (
       <Ionicons name={name} color={typeof color === "string" ? color : undefined} size={size} />
@@ -28,9 +28,9 @@ export default function PanelLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.lime,
+        tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: "#08100a", borderTopColor: colors.line },
+        tabBarStyle: { backgroundColor: "#181a20", borderTopColor: colors.line },
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Inicio", tabBarIcon: icon("wallet-outline") }} />

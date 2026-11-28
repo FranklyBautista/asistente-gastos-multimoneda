@@ -23,7 +23,7 @@ export default function PanelError({ error, retry }: { error: unknown; retry: ()
         <button
           type="button"
           onClick={() => retry()}
-          className="btn-lime grid h-12 place-items-center rounded-full px-6 font-bold"
+          className="btn-accent grid h-12 place-items-center rounded-full px-6 font-bold"
         >
           Reintentar
         </button>

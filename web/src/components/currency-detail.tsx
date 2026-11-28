@@ -46,12 +46,12 @@ export function CurrencyDetail({
         className="relative flex flex-col items-center gap-1 overflow-hidden rounded-3xl border px-5 pt-5 pb-6 text-center"
         style={{
           borderColor: `${accent}40`,
-          background: `radial-gradient(120% 90% at 50% 0%, ${accent}38 0%, #0c1a0f 62%, #081209 100%)`,
+          background: `radial-gradient(120% 90% at 50% 0%, ${accent}38 0%, #181a20 62%, #14161b 100%)`,
         }}
       >
         <Link
           href="/"
-          className="glass absolute top-4 left-4 grid size-11 place-items-center rounded-full text-foreground hover:text-lime"
+          className="glass absolute top-4 left-4 grid size-11 place-items-center rounded-full text-foreground hover:text-accent"
         >
           <ChevronLeftIcon className="size-5" strokeWidth={2.2} />
           <span className="sr-only">Volver al inicio</span>
@@ -107,7 +107,7 @@ export function CurrencyDetail({
           {movements.total > movements.rows.length ? (
             <Link
               href={`/movimientos?moneda=${currency}`}
-              className="flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-lime hover:text-lime-soft"
+              className="flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-accent hover:text-accent-soft"
             >
               Ver los {movements.total}
               <ArrowRightIcon className="size-4" />

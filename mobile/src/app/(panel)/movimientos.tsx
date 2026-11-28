@@ -100,7 +100,7 @@ export default function TransactionsScreen() {
           <RefreshControl
             refreshing={query.isRefetching && !query.isFetchingNextPage}
             onRefresh={() => void (user.data ? query.refetch() : user.refetch())}
-            tintColor={colors.lime}
+            tintColor={colors.accent}
           />
         }
       />

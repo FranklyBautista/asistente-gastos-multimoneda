@@ -29,7 +29,7 @@ export function LockScreen() {
   if (!ready) return <View style={lock.cover} />;
   return (
     <View style={lock.cover} accessibilityViewIsModal>
-      <Ionicons name="lock-closed" size={44} color={colors.lime} />
+      <Ionicons name="lock-closed" size={44} color={colors.accent} />
       <Text style={styles.title} accessibilityRole="header">
         Tus finanzas están bloqueadas
       </Text>

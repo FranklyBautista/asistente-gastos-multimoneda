@@ -5,12 +5,12 @@ import { CURRENCY_LABELS, type Currency, formatAmount, formatUsd } from "@/lib/f
 import type { Balance } from "@/lib/queries";
 import { colors, radius } from "@/theme";
 
-/** Color de acento por moneda, igual que la web (web/src/components/currency.tsx). */
+/** Color por moneda, igual que la web (web/src/components/currency.tsx). */
 export const CURRENCY_ACCENT: Record<Currency, string> = {
-  VES: "#ffcf4d",
-  COP: "#7cc4ff",
-  USD: "#8dfb86",
-  USDT: "#4fd8b0",
+  VES: "#f0b90b",
+  COP: "#5aa9ff",
+  USD: "#0ecb81",
+  USDT: "#3dd6b5",
 };
 
 // Arco de estrellas de Venezuela y estrellas del cantón de EE. UU., en una caja de 24×24.

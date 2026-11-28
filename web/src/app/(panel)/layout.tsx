@@ -8,7 +8,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
     <>
       <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-5 pt-6 sm:px-6">
         <span className="flex items-center gap-2.5 text-sm font-bold whitespace-nowrap">
-          <span className="grid size-9 place-items-center rounded-xl border border-lime/40 bg-chip text-lime-soft shadow-[0_0_24px_rgba(141,251,134,.25)]">
+          <span className="grid size-9 place-items-center rounded-xl border border-accent/40 bg-chip text-accent-soft shadow-[0_0_24px_rgba(0,0,0,.5)]">
             <WalletIcon className="size-[18px]" />
           </span>
           Asistente de gastos

@@ -39,9 +39,9 @@ export default function ExchangesScreen() {
     body = (
       <>
         {average !== null ? (
-          <Card style={{ gap: 4, borderColor: average >= 0 ? colors.lime : colors.line }}>
+          <Card style={{ gap: 4, borderColor: average >= 0 ? colors.positive : colors.line }}>
             <Text style={styles.muted}>Diferencia promedio contra la tasa de referencia</Text>
-            <Text style={[styles.title, { color: average >= 0 ? colors.lime : colors.danger }]}>
+            <Text style={[styles.title, { color: average >= 0 ? colors.positive : colors.danger }]}>
               {formatPercent(average)}
             </Text>
           </Card>
@@ -77,7 +77,7 @@ function ExchangeItem({ e, timeZone }: { e: ExchangeRow; timeZone: string }) {
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
         <Text style={styles.faint}>{formatDateTime(e.occurredAt, timeZone)}</Text>
         {diff !== null ? (
-          <Text style={{ color: diff >= 0 ? colors.lime : colors.danger, fontWeight: "700" }}>
+          <Text style={{ color: diff >= 0 ? colors.positive : colors.danger, fontWeight: "700" }}>
             {formatPercent(diff)}
           </Text>
         ) : null}

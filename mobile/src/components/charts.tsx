@@ -14,7 +14,7 @@ import { colors } from "@/theme";
  * El lienzo de Skia va oculto a los lectores de pantalla: la tabla «Ver datos» es la
  * alternativa accesible.
  */
-const MARK = colors.lime;
+const MARK = colors.accent;
 const GRID = colors.line;
 const INK = colors.muted;
 
@@ -55,7 +55,7 @@ export function CategoryBars({ data }: { data: { category: string; totalUsd: num
 
 /**
  * Lo que entró frente a lo que se gastó: dos barras sobre la misma escala. Cada barra lleva
- * su nombre y su monto al lado, así el color (verde/rojo como en Inicio) no es lo único que
+ * su nombre y su monto al lado, así el color (blanco/rojo como en Inicio) no es lo único que
  * las distingue.
  */
 export function IncomeVsExpenses({
@@ -67,7 +67,7 @@ export function IncomeVsExpenses({
 }) {
   const max = Math.max(incomeUsd, expensesUsd, 0);
   const rows = [
-    { label: "Ingresos", usd: incomeUsd, color: colors.lime },
+    { label: "Ingresos", usd: incomeUsd, color: colors.positive },
     { label: "Gastos", usd: expensesUsd, color: colors.danger },
   ];
   return (
@@ -191,7 +191,7 @@ export function DataTable({
         onPress={() => setOpen(!open)}
         hitSlop={8}
       >
-        <Text style={[styles.label, { color: colors.lime }]}>
+        <Text style={[styles.label, { color: colors.accent }]}>
           {open ? "Ocultar datos" : "Ver datos"}
         </Text>
       </Pressable>
