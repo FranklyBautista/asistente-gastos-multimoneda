@@ -89,6 +89,8 @@ function Overview({
   const totalUsd = balances.reduce((sum, b) => sum + (b.balanceUsd ?? 0), 0);
   const unpriced = balances.filter((b) => b.balanceUsd === null && b.balance !== 0);
   const stale = [...new Set(balances.filter((b) => b.rateStale).map((b) => b.rateSource ?? ""))];
+  // Si tu fuente del Bs no tiene un dato reciente, la base usa otra, igual que el bot.
+  const replaced = balances.find((b) => b.rateReplaced !== null && b.rateSource !== null);
   const groups = groupByCurrency(balances);
 
   return (
@@ -106,6 +108,13 @@ function Overview({
       {stale.length > 0 ? (
         <Text style={stat.alert}>
           Tasa vieja (más de 6 horas): {stale.map((s) => RATE_SOURCE_LABELS[s] ?? s).join(", ")}.
+        </Text>
+      ) : null}
+      {replaced ? (
+        <Text style={[styles.muted, { textAlign: "center" }]}>
+          Tu tasa del bolívar ({RATE_SOURCE_LABELS[vesSource] ?? vesSource}) no tiene un dato
+          reciente: los Bs se valoran con{" "}
+          {RATE_SOURCE_LABELS[replaced.rateSource ?? ""] ?? replaced.rateSource}, como en el bot.
         </Text>
       ) : null}
       {month ? (

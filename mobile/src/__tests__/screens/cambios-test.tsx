@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react-native";
 
 import ExchangesScreen from "@/app/(panel)/cambios";
-import { type ExchangeRow, getExchanges, getLinkedUser } from "@/lib/queries";
+import { type ExchangeRow, getExchangeStats, getExchanges, getLinkedUser } from "@/lib/queries";
 import { fakeLinkedUser, renderScreen } from "@/test-utils";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -12,6 +12,7 @@ jest.mock("@/lib/queries", () => ({
   ...jest.requireActual("@/lib/queries"),
   getLinkedUser: jest.fn(),
   getExchanges: jest.fn(),
+  getExchangeStats: jest.fn(),
 }));
 
 const user = fakeLinkedUser();
@@ -30,6 +31,7 @@ const sale: ExchangeRow = {
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(getLinkedUser).mockResolvedValue(user);
+  jest.mocked(getExchangeStats).mockResolvedValue({ compared: 0, average: null });
 });
 
 test("muestra cada cambio con su tasa y el promedio contra la referencia", async () => {
@@ -40,10 +42,11 @@ test("muestra cada cambio con su tasa y el promedio contra la referencia", async
       { ...sale, id: "2", differencePct: 2.5 },
       { ...sale, id: "3", referenceRate: null, differencePct: null },
     ]);
+  // El promedio lo calcula la base sobre todos los cambios, no sobre los 200 de la lista.
+  jest.mocked(getExchangeStats).mockResolvedValue({ compared: 2, average: 0.5 });
   await renderScreen(<ExchangesScreen />);
 
   expect(await screen.findByText("Diferencia promedio contra la tasa de referencia")).toBeTruthy();
-  // El promedio solo cuenta los cambios que tienen referencia: (−1,5 + 2,5) / 2.
   expect(screen.getByText("+0,5 %")).toBeTruthy();
   expect(screen.getAllByText("50,00 USDT → 49.250,00 Bs")).toHaveLength(3);
   expect(screen.getAllByText("Tasa 985,00 · referencia 1.000,00")).toHaveLength(2);
