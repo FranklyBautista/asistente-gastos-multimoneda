@@ -45,7 +45,7 @@ export function RunwayCard({ result }: { result: Runway }) {
 }
 
 const BAR_COLORS: Record<BudgetState, string> = {
-  ok: colors.lime,
+  ok: colors.positive,
   near: colors.warn,
   over: colors.danger,
 };

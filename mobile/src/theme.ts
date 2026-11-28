@@ -1,21 +1,23 @@
 /**
- * Los mismos colores que la web (web/src/app/globals.css): negro con verde lima de acento.
- * Contrastes: muted y faint pasan 4.5:1 sobre las superficies; sobre el lima va onLime.
+ * Los mismos colores que la web (web/src/app/globals.css): negro carbón, grises y el blanco
+ * como acento; el verde positive solo para ingresos y lo que te favorece. Contrastes: muted,
+ * faint y positive pasan 4.5:1 sobre las superficies; sobre el acento blanco va onAccent.
  */
 export const colors = {
-  background: "#050a06",
-  surface: "#0f1d12",
-  field: "#070e08",
-  chip: "#16301b",
-  line: "rgba(150, 255, 160, 0.12)",
-  foreground: "#eef6ef",
-  muted: "#a3b8a6",
-  faint: "#8fa693",
-  lime: "#8dfb86",
-  limeSoft: "#b8ffb0",
-  onLime: "#072b0e",
-  danger: "#ff8a82",
-  warn: "#f5c451",
+  background: "#0b0e11",
+  surface: "#181a20",
+  field: "#0b0e11",
+  chip: "#2b3139",
+  line: "rgba(255, 255, 255, 0.08)",
+  foreground: "#eaecef",
+  muted: "#b7bdc6",
+  faint: "#848e9c",
+  accent: "#f5f5f5",
+  accentSoft: "#eaecef",
+  onAccent: "#0b0e11",
+  positive: "#0ecb81",
+  danger: "#f6465d",
+  warn: "#f0b90b",
 } as const;
 
 /** Forma: tarjetas 24, filas y campos 18, botones y chips en píldora. */

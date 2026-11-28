@@ -96,7 +96,7 @@ async function Overview() {
         </span>
         <h1 className="text-[26px] font-extrabold tracking-tight">Tus finanzas</h1>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-lime/25 bg-lime/10 px-2.5 py-1 font-semibold text-lime-soft">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent/10 px-2.5 py-1 font-semibold text-accent-soft">
             <SendIcon className="size-3.5" strokeWidth={2} />
             Cuenta vinculada con Telegram{user.displayName ? ` (${user.displayName})` : ""}
           </span>
@@ -163,7 +163,7 @@ async function Overview() {
           </h2>
           <Link
             href="/movimientos"
-            className="flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-lime hover:text-lime-soft"
+            className="flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-accent hover:text-accent-soft"
           >
             Ver todos
             <ArrowRightIcon className="size-4" />
@@ -229,11 +229,11 @@ function MonthStat({
   income?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-2xl bg-[#0b1a0e] px-3 py-2.5 text-foreground">
+    <div className="flex items-center gap-2.5 rounded-2xl bg-[#14161b] px-3 py-2.5 text-foreground">
       <span
         className={
           "grid size-8 flex-none place-items-center rounded-full " +
-          (income ? "bg-lime/15 text-lime" : "bg-danger/15 text-danger")
+          (income ? "bg-positive/15 text-positive" : "bg-danger/15 text-danger")
         }
       >
         {income ? (

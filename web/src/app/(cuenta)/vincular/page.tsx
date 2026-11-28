@@ -9,7 +9,7 @@ export default function LinkPage() {
     <section className="flex flex-1 flex-col gap-6">
       <header className="flex flex-col items-center gap-3 text-center">
         <h1 className="text-[28px] font-extrabold tracking-tight">Vincular con Telegram</h1>
-        <ol className="glass flex list-inside list-decimal flex-col gap-1.5 rounded-3xl px-5 py-4 text-left text-sm text-muted marker:font-bold marker:text-lime">
+        <ol className="glass flex list-inside list-decimal flex-col gap-1.5 rounded-3xl px-5 py-4 text-left text-sm text-muted marker:font-bold marker:text-accent">
           <li>
             En Telegram, escríbele <span className="font-bold text-foreground">/vincular</span> al
             bot.
@@ -19,7 +19,7 @@ export default function LinkPage() {
       </header>
       <LinkForm />
       <Link
-        className="mt-auto flex min-h-11 items-center justify-center text-sm font-bold text-lime"
+        className="mt-auto flex min-h-11 items-center justify-center text-sm font-bold text-accent"
         href="/"
       >
         Volver al inicio

@@ -50,14 +50,19 @@ async function Exchanges() {
           aria-label="Diferencia promedio"
           className={
             // Verde solo cuando el promedio te favorece: un promedio en contra no se celebra.
-            (average >= 0 ? "hero-lime" : "glass") + " flex flex-col gap-2 rounded-3xl p-5"
+            (average >= 0 ? "hero-accent" : "glass") + " flex flex-col gap-2 rounded-3xl p-5"
           }
         >
           <p className="text-[13px] font-semibold opacity-80">
             Diferencia promedio contra la tasa de referencia
           </p>
           <p className="flex flex-wrap items-baseline gap-x-2.5">
-            <span className="text-[40px] leading-tight font-extrabold tracking-tight">
+            <span
+              className={
+                "text-[40px] leading-tight font-extrabold tracking-tight " +
+                (average >= 0 ? "text-positive" : "")
+              }
+            >
               {formatPercent(Number(average.toFixed(2)))}
             </span>
             <span className="text-[13px] font-semibold opacity-75">
@@ -101,7 +106,7 @@ function ExchangeItem({ exchange: e, timeZone }: { exchange: ExchangeRow; timeZo
             {formatAmount(e.fromAmount, e.fromCurrency)} {CURRENCY_LABELS[e.fromCurrency]}
           </span>{" "}
           <span className="sr-only">→</span>{" "}
-          <ArrowRightIcon className="size-4 text-lime" strokeWidth={2} />{" "}
+          <ArrowRightIcon className="size-4 text-accent" strokeWidth={2} />{" "}
           <span>
             {formatAmount(e.toAmount, e.toCurrency)} {CURRENCY_LABELS[e.toCurrency]}
           </span>
@@ -111,9 +116,9 @@ function ExchangeItem({ exchange: e, timeZone }: { exchange: ExchangeRow; timeZo
             className={
               "rounded-full px-2.5 py-1 text-xs font-bold " +
               (diff > 0
-                ? "bg-lime/15 text-lime-soft"
+                ? "bg-positive/15 text-positive"
                 : diff < 0
-                  ? "bg-danger/15 text-[#ff9c95]"
+                  ? "bg-danger/15 text-[#ff7a8a]"
                   : "bg-white/10 text-muted")
             }
           >

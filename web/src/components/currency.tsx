@@ -2,14 +2,14 @@ import type { Balance } from "@/lib/data";
 import { CURRENCY_LABELS, type Currency, formatAmount, formatUsd } from "@/lib/format";
 
 /**
- * Color de acento por moneda (pasa 4.5:1 como texto sobre las superficies oscuras).
+ * Color por moneda (pasa 4.5:1 como texto sobre las superficies oscuras).
  * Sirve para el borde, el brillo y la barra de cada tarjeta.
  */
 export const CURRENCY_ACCENT: Record<Currency, string> = {
-  VES: "#ffcf4d",
-  COP: "#7cc4ff",
-  USD: "#8dfb86",
-  USDT: "#4fd8b0",
+  VES: "#f0b90b",
+  COP: "#5aa9ff",
+  USD: "#0ecb81",
+  USDT: "#3dd6b5",
 };
 
 /**

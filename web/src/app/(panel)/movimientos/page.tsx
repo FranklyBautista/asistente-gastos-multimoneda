@@ -82,7 +82,7 @@ export default function TransactionsPage({ searchParams }: PageProps<"/movimient
 
 const field =
   "h-11 w-full rounded-full border border-line bg-field px-4 text-sm text-foreground outline-none " +
-  "focus:border-lime";
+  "focus:border-accent";
 
 const KIND_CHIPS = [
   { value: undefined, label: "Todos" },
@@ -109,7 +109,7 @@ async function Transactions({ searchParams }: Pick<PageProps<"/movimientos">, "s
       {Number.isFinite(edited) ? (
         <p
           role="status"
-          className="rounded-2xl border border-lime/25 bg-lime/10 px-4 py-3 text-sm font-semibold text-lime-soft"
+          className="rounded-2xl border border-accent/25 bg-accent/10 px-4 py-3 text-sm font-semibold text-accent-soft"
         >
           {edited === 0
             ? "No había nada que cambiar."
@@ -157,7 +157,7 @@ async function Transactions({ searchParams }: Pick<PageProps<"/movimientos">, "s
           <FilterIcon className="size-[18px] text-muted" />
           Más filtros
           {extra > 0 ? (
-            <span className="grid size-5 place-items-center rounded-full bg-lime text-xs font-extrabold text-on-lime">
+            <span className="grid size-5 place-items-center rounded-full bg-accent text-xs font-extrabold text-on-accent">
               {extra}
             </span>
           ) : null}
@@ -188,7 +188,7 @@ async function Transactions({ searchParams }: Pick<PageProps<"/movimientos">, "s
             Hasta
             <input type="date" name="hasta" defaultValue={filters.to ?? ""} className={field} />
           </label>
-          <button className="btn-lime h-11 rounded-full px-6 text-sm font-bold">Filtrar</button>
+          <button className="btn-accent h-11 rounded-full px-6 text-sm font-bold">Filtrar</button>
         </form>
       </details>
 
@@ -198,7 +198,7 @@ async function Transactions({ searchParams }: Pick<PageProps<"/movimientos">, "s
         {anyFilter ? (
           <>
             {" · "}
-            <Link href="/movimientos" className="font-semibold text-lime hover:text-lime-soft">
+            <Link href="/movimientos" className="font-semibold text-accent hover:text-accent-soft">
               Limpiar filtros
             </Link>
           </>

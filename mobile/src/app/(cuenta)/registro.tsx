@@ -7,6 +7,7 @@ import { Button, Field, Screen, styles } from "@/components/ui";
 import { AUTH_CALLBACK_PATH } from "@/lib/auth-callback";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
+import { colors } from "@/theme";
 
 export default function SignUpScreen() {
   const [email, setEmail] = useState("");
@@ -73,7 +74,7 @@ export default function SignUpScreen() {
           ) : null}
           <Button label={busy ? "Creando…" : "Crear cuenta"} onPress={signUp} disabled={busy} />
           <Link href="/login" style={[styles.muted, { textAlign: "center", padding: 12 }]}>
-            ¿Ya tienes cuenta? <Text style={{ color: "#8dfb86" }}>Inicia sesión</Text>
+            ¿Ya tienes cuenta? <Text style={{ color: colors.accent }}>Inicia sesión</Text>
           </Link>
         </View>
       </Screen>

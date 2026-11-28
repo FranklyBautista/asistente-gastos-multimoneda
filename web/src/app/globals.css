@@ -1,34 +1,36 @@
 @import "tailwindcss";
 
 /*
- * Tema único oscuro (rediseño): negro con brillo verde, tarjetas de vidrio y verde lima
- * como acento. Contrastes: texto secundario #A3B8A6 y terciario #8FA693 pasan 4.5:1 sobre
- * las superficies; sobre el lima siempre va texto #072B0E.
+ * Tema único oscuro y sobrio (estilo exchange): negro carbón, superficies en grises y el
+ * blanco como acento. Contrastes: texto secundario #B7BDC6 y terciario #848E9C pasan 4.5:1
+ * sobre las superficies; sobre el acento blanco siempre va texto #0B0E11.
  */
 :root {
   color-scheme: dark;
-  --background: #050a06;
-  --foreground: #eef6ef;
-  /* Gráficas: serie en lima, texto y rejilla neutros. */
-  --chart-mark: #8dfb86;
-  --chart-grid: rgba(150, 255, 160, 0.12);
-  --chart-ink: #a3b8a6;
-  --chart-tooltip: #0c170e;
+  --background: #0b0e11;
+  --foreground: #eaecef;
+  /* Gráficas: serie en blanco, texto y rejilla neutros. */
+  --chart-mark: #eaecef;
+  --chart-grid: rgba(255, 255, 255, 0.08);
+  --chart-ink: #848e9c;
+  --chart-tooltip: #1e2329;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-muted: #a3b8a6;
-  --color-faint: #8fa693;
-  --color-lime: #8dfb86;
-  --color-lime-soft: #b8ffb0;
-  --color-on-lime: #072b0e;
-  --color-danger: #ff8a82;
-  --color-warn: #f5c451;
-  --color-field: #070e08;
-  --color-chip: #16301b;
-  --color-line: rgba(150, 255, 160, 0.12);
+  --color-muted: #b7bdc6;
+  --color-faint: #848e9c;
+  --color-accent: #f5f5f5;
+  --color-accent-soft: #eaecef;
+  --color-on-accent: #0b0e11;
+  /* Verde solo para ingresos y lo que te favorece (pasa 4.5:1 sobre las superficies). */
+  --color-positive: #0ecb81;
+  --color-danger: #f6465d;
+  --color-warn: #f0b90b;
+  --color-field: #0b0e11;
+  --color-chip: #2b3139;
+  --color-line: rgba(255, 255, 255, 0.08);
   --font-sans: var(--font-jakarta);
 }
 
@@ -39,48 +41,47 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* El brillo verde de arriba, fijo detrás de todo. */
+/* Fondo plano: sin brillo de color detrás. */
 .app-glow {
-  background: radial-gradient(130% 55% at 50% -5%, #22502a 0%, #0c1a0f 48%, #050a06 100%) no-repeat;
-  background-size: 100% 720px;
   background-color: var(--background);
 }
 
 @utility glass {
-  background: linear-gradient(180deg, rgba(26, 46, 30, 0.85), rgba(10, 20, 12, 0.9));
-  border: 1px solid rgba(150, 255, 160, 0.12);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: #181a20;
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-@utility btn-lime {
-  background: linear-gradient(140deg, #c2ffae, #7bf27a 60%, #5be070);
-  color: #072b0e;
-  box-shadow: 0 12px 30px -10px rgba(110, 240, 120, 0.6);
+/* Tarjeta destacada: un gris un punto más claro que las demás. */
+@utility hero-accent {
+  background: #1e2329;
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
-/* Burbujas del inicio: --acc es el color de la moneda (lima si es el total). */
+@utility btn-accent {
+  background: #eaecef;
+  color: #0b0e11;
+  transition: background-color 0.15s;
+  &:hover {
+    background: #ffffff;
+  }
+}
+
+/* Burbujas del inicio: --acc es el tono de la moneda (blanco si es el total). */
 @utility orbit-core {
   background: radial-gradient(
     circle at 50% 28%,
-    color-mix(in srgb, var(--acc, #8dfb86) 26%, #0c1a0f) 0%,
-    #0c1a0f 62%,
-    #081209 100%
+    color-mix(in srgb, var(--acc, #eaecef) 10%, #1e2329) 0%,
+    #181a20 70%,
+    #14161b 100%
   );
-  border: 2px solid color-mix(in srgb, var(--acc, #8dfb86) 60%, transparent);
-  box-shadow:
-    0 0 60px -8px color-mix(in srgb, var(--acc, #8dfb86) 55%, transparent),
-    inset 0 0 42px color-mix(in srgb, var(--acc, #8dfb86) 16%, transparent);
-  transition:
-    border-color 0.3s,
-    box-shadow 0.3s;
+  border: 1.5px solid color-mix(in srgb, var(--acc, #eaecef) 35%, transparent);
+  transition: border-color 0.3s;
 }
 
 @utility orbit-bubble {
-  background: radial-gradient(circle at 50% 22%, #243f29 0%, #0e1c11 70%);
-  border: 1.5px solid color-mix(in srgb, var(--acc) 55%, transparent);
-  box-shadow:
-    0 8px 26px -10px color-mix(in srgb, var(--acc) 70%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: #1e2329;
+  border: 1px solid color-mix(in srgb, var(--acc) 30%, transparent);
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.8);
 }
 
 @utility scrollbar-none {
@@ -96,7 +97,7 @@ body {
  */
 @layer base {
   :focus-visible {
-    outline: 2px solid #8dfb86;
+    outline: 2px solid #eaecef;
     outline-offset: 2px;
   }
 
@@ -112,6 +113,6 @@ body {
  */
 
 select option {
-  background: #0c170e;
-  color: #eef6ef;
+  background: #1e2329;
+  color: #eaecef;
 }

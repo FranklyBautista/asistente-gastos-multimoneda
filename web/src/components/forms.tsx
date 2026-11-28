@@ -10,16 +10,16 @@ import { KeyIcon, LockIcon, MailIcon } from "@/components/icons";
 /** Campo en píldora: ícono, etiqueta solo para lectores y el input. */
 const pill =
   "flex h-[52px] items-center gap-2.5 rounded-full border border-line bg-field pr-1.5 pl-4 " +
-  "text-muted focus-within:border-lime has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 " +
-  "has-[input:focus-visible]:outline-lime";
+  "text-muted focus-within:border-accent has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 " +
+  "has-[input:focus-visible]:outline-accent";
 const input =
   "h-full min-w-0 flex-1 bg-transparent text-[15px] font-medium text-foreground outline-none " +
   "placeholder:text-faint focus-visible:outline-none";
 const button =
-  "btn-lime mt-2 h-[52px] w-full rounded-full text-[15px] font-bold disabled:opacity-60";
+  "btn-accent mt-2 h-[52px] w-full rounded-full text-[15px] font-bold disabled:opacity-60";
 const card =
   "flex flex-col gap-3 rounded-3xl border border-line p-[18px] " +
-  "bg-[linear-gradient(180deg,rgba(30,56,35,.7),rgba(12,24,14,.85))] " +
+  "bg-[linear-gradient(180deg,rgba(30,35,41,.95),rgba(24,26,32,.95))] " +
   "shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_24px_60px_-20px_rgba(0,0,0,.7)]";
 
 function Feedback({ state }: { state: FormState }) {
@@ -32,7 +32,7 @@ function Feedback({ state }: { state: FormState }) {
   }
   if (state.notice) {
     return (
-      <p role="status" className="px-2 text-sm font-semibold text-lime-soft">
+      <p role="status" className="px-2 text-sm font-semibold text-accent-soft">
         {state.notice}
       </p>
     );
@@ -136,14 +136,14 @@ function AuthFormFields({ mode }: { mode: "login" | "registro" }) {
         {isLogin ? (
           <>
             ¿No tienes cuenta?
-            <Link className="flex min-h-11 items-center font-bold text-lime" href="/registro">
+            <Link className="flex min-h-11 items-center font-bold text-accent" href="/registro">
               Créala aquí
             </Link>
           </>
         ) : (
           <>
             ¿Ya tienes cuenta?
-            <Link className="flex min-h-11 items-center font-bold text-lime" href="/login">
+            <Link className="flex min-h-11 items-center font-bold text-accent" href="/login">
               Inicia sesión
             </Link>
           </>

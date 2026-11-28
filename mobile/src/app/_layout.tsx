@@ -18,7 +18,7 @@ const theme = {
     ...DarkTheme.colors,
     background: colors.background,
     card: colors.background,
-    primary: colors.lime,
+    primary: colors.accent,
     text: colors.foreground,
     border: colors.line,
   },

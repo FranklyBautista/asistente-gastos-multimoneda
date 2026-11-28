@@ -41,7 +41,7 @@ export default function ChartsPage({ searchParams }: PageProps<"/graficas">) {
 function DataTable({ headers, rows }: { headers: [string, string]; rows: [string, string][] }) {
   return (
     <details className="group text-sm">
-      <summary className="flex [&::-webkit-details-marker]:hidden min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-[13px] font-semibold text-lime hover:text-lime-soft">
+      <summary className="flex [&::-webkit-details-marker]:hidden min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-[13px] font-semibold text-accent hover:text-accent-soft">
         <ChevronRightIcon className="size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" />
         Ver datos
       </summary>

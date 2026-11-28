@@ -53,7 +53,7 @@ export default function ProfileScreen() {
             <Text style={styles.subtitle} accessibilityRole="header">
               Telegram
             </Text>
-            <Text style={[styles.body, { color: colors.lime, fontWeight: "700" }]}>
+            <Text style={[styles.body, { color: colors.accent, fontWeight: "700" }]}>
               Cuenta vinculada
             </Text>
             <Text style={styles.muted}>
@@ -177,7 +177,7 @@ function Preferences({ user }: { user: LinkedUser }) {
           value={shown.contextReplies}
           onValueChange={(contextReplies) => save.mutate({ contextReplies })}
           disabled={save.isPending}
-          trackColor={{ false: colors.chip, true: colors.lime }}
+          trackColor={{ false: colors.chip, true: colors.accent }}
           thumbColor={colors.foreground}
         />
       </View>
@@ -253,11 +253,13 @@ function Dropdown<T extends string>({
                   ]}
                 >
                   <Text
-                    style={[styles.body, isSelected && { color: colors.lime, fontWeight: "700" }]}
+                    style={[styles.body, isSelected && { color: colors.accent, fontWeight: "700" }]}
                   >
                     {o.label}
                   </Text>
-                  {isSelected ? <Ionicons name="checkmark" size={18} color={colors.lime} /> : null}
+                  {isSelected ? (
+                    <Ionicons name="checkmark" size={18} color={colors.accent} />
+                  ) : null}
                 </Pressable>
               );
             })}
@@ -300,7 +302,7 @@ function AppLockCard() {
           value={Boolean(available && enabled)}
           onValueChange={(next) => void toggle(next)}
           disabled={busy || available === null}
-          trackColor={{ false: colors.chip, true: colors.lime }}
+          trackColor={{ false: colors.chip, true: colors.accent }}
           thumbColor={colors.foreground}
         />
       </View>
@@ -328,10 +330,10 @@ const local = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.chip,
     borderWidth: 2,
-    borderColor: colors.lime,
+    borderColor: colors.accent,
     marginBottom: 6,
   },
-  avatarText: { color: colors.lime, fontSize: 26, fontWeight: "800" },
+  avatarText: { color: colors.accent, fontSize: 26, fontWeight: "800" },
   row: {
     flexDirection: "row",
     justifyContent: "space-between",

@@ -226,8 +226,8 @@ function DebtItem({ debt: d, timeZone }: { debt: DebtRow; timeZone: string }) {
             (done
               ? "bg-white/10 text-muted"
               : d.direction === "i_owe"
-                ? "bg-danger/15 text-[#ff9c95]"
-                : "bg-lime/15 text-lime-soft")
+                ? "bg-danger/15 text-[#ff7a8a]"
+                : "bg-positive/15 text-positive")
           }
         >
           {done

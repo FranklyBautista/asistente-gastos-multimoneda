@@ -24,7 +24,7 @@ export function PanelNav() {
       <div className="pointer-events-auto flex w-full max-w-md items-center gap-2.5 sm:max-w-2xl">
         <nav
           aria-label="Secciones"
-          className="flex h-16 flex-1 items-center justify-between rounded-full border border-line bg-[#08100a]/85 px-2 shadow-[0_10px_30px_rgba(0,0,0,.5)] backdrop-blur-lg"
+          className="flex h-16 flex-1 items-center justify-between rounded-full border border-line bg-[#181a20]/85 px-2 shadow-[0_10px_30px_rgba(0,0,0,.5)] backdrop-blur-lg"
         >
           {LINKS.map(({ href, label, Icon }) => {
             const active = href === "/" ? path === "/" : path.startsWith(href);
@@ -36,7 +36,7 @@ export function PanelNav() {
                 className={
                   "flex h-12 min-w-12 items-center justify-center gap-2 rounded-full px-3 text-xs font-semibold " +
                   (active
-                    ? "bg-chip text-lime shadow-[inset_0_0_0_1px_rgba(141,251,134,.35)]"
+                    ? "bg-chip text-accent shadow-[inset_0_0_0_1px_rgba(255,255,255,.18)]"
                     : "text-muted hover:text-foreground")
                 }
               >
@@ -54,7 +54,7 @@ export function PanelNav() {
             rel="noreferrer"
             aria-label="Anotar en Telegram"
             title="Anotar en Telegram"
-            className="grid size-16 flex-none place-items-center rounded-full bg-[linear-gradient(140deg,#c2ffae,#6eea78)] text-on-lime shadow-[0_10px_30px_-6px_rgba(110,240,120,.6)]"
+            className="grid size-16 flex-none place-items-center rounded-full bg-[linear-gradient(140deg,#eaecef,#eaecef)] text-on-accent shadow-[0_10px_30px_-6px_rgba(0,0,0,.6)]"
           >
             <PlusIcon className="size-6" strokeWidth={2.2} />
           </a>

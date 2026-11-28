@@ -6,13 +6,13 @@ import { ArrowInIcon, CategoryIcon, SendIcon } from "@/components/icons";
 export function LinkBanner() {
   return (
     <div className="glass flex flex-col gap-4 rounded-3xl p-5 text-sm">
-      <span className="grid size-11 place-items-center rounded-2xl border border-lime/30 bg-chip text-lime-soft">
+      <span className="grid size-11 place-items-center rounded-2xl border border-accent/30 bg-chip text-accent-soft">
         <SendIcon />
       </span>
       <p className="text-base">Tu cuenta web todavía no está unida a tu cuenta de Telegram.</p>
       <Link
         href="/vincular"
-        className="btn-lime grid h-12 place-items-center rounded-full px-6 font-bold sm:self-start"
+        className="btn-accent grid h-12 place-items-center rounded-full px-6 font-bold sm:self-start"
       >
         Vincular con Telegram
       </Link>
@@ -68,7 +68,7 @@ export function Empty({ children }: { children: React.ReactNode }) {
 /** Cuadro del ícono de una categoría, como en las filas de movimientos. */
 export function CategoryBadge({ name, income = false }: { name: string | null; income?: boolean }) {
   return (
-    <span className="grid size-10 flex-none place-items-center rounded-xl border border-lime/20 bg-lime/[0.08] text-lime-soft">
+    <span className="grid size-10 flex-none place-items-center rounded-xl border border-accent/20 bg-accent/[0.08] text-accent-soft">
       {income && !name ? (
         <ArrowInIcon className="size-[18px]" strokeWidth={1.8} />
       ) : (
@@ -88,12 +88,12 @@ export function Chip({
   href: string;
   active: boolean;
   children: React.ReactNode;
-  /** Activo en lima sólido (segmentos) en vez de borde lima (monedas). */
+  /** Activo en blanco sólido (segmentos) en vez de borde blanco (monedas). */
   solid?: boolean;
 }) {
   const on = solid
-    ? "bg-lime font-bold text-on-lime shadow-[0_6px_18px_-6px_rgba(110,240,120,.6)]"
-    : "border border-lime bg-lime/15 font-bold text-lime-soft";
+    ? "bg-accent font-bold text-on-accent shadow-[0_6px_18px_-6px_rgba(0,0,0,.6)]"
+    : "border border-accent bg-accent/15 font-bold text-accent-soft";
   return (
     <Link
       href={href}

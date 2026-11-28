@@ -45,9 +45,9 @@ export function Screen({
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={colors.lime}
-              colors={[colors.onLime]}
-              progressBackgroundColor={colors.lime}
+              tintColor={colors.accent}
+              colors={[colors.onAccent]}
+              progressBackgroundColor={colors.accent}
             />
           ) : undefined
         }
@@ -100,7 +100,7 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
 export function Loading() {
   return (
     <View style={styles.center} accessibilityLabel="Cargando…" accessibilityRole="progressbar">
-      <ActivityIndicator color={colors.lime} />
+      <ActivityIndicator color={colors.accent} />
     </View>
   );
 }
@@ -139,14 +139,14 @@ export function Button({
   label,
   onPress,
   disabled,
-  variant = "lime",
+  variant = "accent",
 }: {
   label: string;
   onPress?: () => void;
   disabled?: boolean;
-  variant?: "lime" | "ghost";
+  variant?: "accent" | "ghost";
 }) {
-  const lime = variant === "lime";
+  const accent = variant === "accent";
   return (
     <Pressable
       accessibilityRole="button"
@@ -155,11 +155,11 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        lime ? { backgroundColor: colors.lime } : styles.ghost,
+        accent ? { backgroundColor: colors.accent } : styles.ghost,
         (pressed || disabled) && { opacity: 0.6 },
       ]}
     >
-      <Text style={[styles.buttonText, { color: lime ? colors.onLime : colors.lime }]}>
+      <Text style={[styles.buttonText, { color: accent ? colors.onAccent : colors.accent }]}>
         {label}
       </Text>
     </Pressable>
@@ -194,9 +194,12 @@ export function Chip({
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.chip, selected && { backgroundColor: colors.lime, borderColor: colors.lime }]}
+      style={[
+        styles.chip,
+        selected && { backgroundColor: colors.accent, borderColor: colors.accent },
+      ]}
     >
-      <Text style={[styles.chipText, selected && { color: colors.onLime }]}>{label}</Text>
+      <Text style={[styles.chipText, selected && { color: colors.onAccent }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -265,5 +268,5 @@ export const styles = StyleSheet.create({
     backgroundColor: colors.chip,
   },
   error: { color: colors.danger, fontSize: 14 },
-  notice: { color: colors.limeSoft, fontSize: 14 },
+  notice: { color: colors.accentSoft, fontSize: 14 },
 });

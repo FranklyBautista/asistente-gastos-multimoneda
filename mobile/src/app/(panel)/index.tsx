@@ -113,7 +113,7 @@ function Overview({
           <MonthStat
             label={`Ingresos de ${formatMonth(today)}`}
             value={formatUsd(month.incomeUsd)}
-            color={colors.lime}
+            color={colors.positive}
           />
           <MonthStat
             label={`Gastos de ${formatMonth(today)}`}

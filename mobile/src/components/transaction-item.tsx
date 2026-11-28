@@ -24,7 +24,7 @@ export function TransactionItem({ t, timeZone }: { t: TransactionRow; timeZone: 
         <Text style={[styles.body, { fontWeight: "700" }]} numberOfLines={1}>
           {title}
           {t.edited ? (
-            <Text style={{ color: colors.limeSoft, fontSize: 12 }}> · corregido</Text>
+            <Text style={{ color: colors.accentSoft, fontSize: 12 }}> · corregido</Text>
           ) : null}
         </Text>
         <Text style={styles.muted} numberOfLines={1}>
@@ -38,7 +38,7 @@ export function TransactionItem({ t, timeZone }: { t: TransactionRow; timeZone: 
           <Text
             style={[
               styles.body,
-              { fontWeight: "800", color: income ? colors.lime : colors.foreground },
+              { fontWeight: "800", color: income ? colors.positive : colors.foreground },
             ]}
             accessibilityLabel={`${income ? "Ingreso" : "Gasto"} de ${money}`}
           >
@@ -75,7 +75,7 @@ export function MovementRow({ t, timeZone }: { t: TransactionRow; timeZone: stri
         <Ionicons
           name={income ? "arrow-back" : "arrow-forward"}
           size={20}
-          color={income ? colors.lime : colors.danger}
+          color={income ? colors.positive : colors.danger}
           style={{ transform: [{ rotate: "-45deg" }] }}
         />
       </View>
@@ -83,7 +83,7 @@ export function MovementRow({ t, timeZone }: { t: TransactionRow; timeZone: stri
         <Text style={[styles.body, { fontWeight: "700" }]} numberOfLines={1}>
           {title}
           {t.edited ? (
-            <Text style={{ color: colors.limeSoft, fontSize: 12 }}> · corregido</Text>
+            <Text style={{ color: colors.accentSoft, fontSize: 12 }}> · corregido</Text>
           ) : null}
         </Text>
         <Text style={styles.faint} numberOfLines={1}>
@@ -94,7 +94,7 @@ export function MovementRow({ t, timeZone }: { t: TransactionRow; timeZone: stri
         <Text
           style={[
             styles.body,
-            { fontWeight: "800", color: income ? colors.lime : colors.foreground },
+            { fontWeight: "800", color: income ? colors.positive : colors.foreground },
           ]}
           accessibilityLabel={`${income ? "Ingreso" : "Gasto"} de ${money}`}
         >
