@@ -476,3 +476,18 @@ def test_el_boton_de_elegir_deuda_usa_la_fecha_local() -> None:
     # 21:00 del 9 de noviembre en Caracas ya es 10 de noviembre en UTC.
     late = debt(description="almuerzo", incurred_at=datetime(2026, 11, 10, 1, 0, tzinfo=UTC))
     assert _pick_label(late, ZoneInfo("America/Caracas")).endswith("· 09/11")
+
+
+def test_la_lista_larga_cabe_en_un_mensaje_de_telegram() -> None:
+    many = [debt(f"Persona {i}", description="x" * 200, category="comida") for i in range(40)]
+    text = debt_list_text(DebtList([*many, debt("Luisa", direction="owed_to_me")], None), USER)
+    assert len(text) <= 4096
+    assert "deudas más. Puedes verlas todas en la web" in text
+    # Los totales suman todas, también las que no se listan.
+    assert "(total pendiente: 800,00 USD)" in text
+    assert "<b>Te deben</b>" in text
+
+
+def test_la_lista_corta_no_avisa_de_mas() -> None:
+    text = debt_list_text(DebtList([debt(), debt("Pedro")], None), USER)
+    assert "más" not in text

@@ -22,6 +22,7 @@ from gastos.domain.correction import CorrectionExample
 from gastos.domain.currency import Currency
 from gastos.domain.debt import DEBT_CATEGORIES
 from gastos.domain.errors import AccountNotFound
+from gastos.domain.money import MAX_AMOUNT
 from gastos.domain.transaction import (
     FALLBACK_CATEGORY,
     NewTransaction,
@@ -54,6 +55,9 @@ from gastos.services.query_tools import QueryAnswer, QueryService, RunwayAnswer
 from gastos.services.rates import CurrentRate
 
 PENDING_TTL: Final = timedelta(minutes=30)
+TOO_LARGE: Final = (
+    "Ese monto es demasiado grande para anotarlo. ¿Me lo escribes de nuevo con la cifra exacta?"
+)
 # Tiempo en que una respuesta suelta todavía se toma como respuesta a la pregunta del bot.
 FOLLOWUP_TTL: Final = timedelta(minutes=10)
 MAX_PENDING: Final = 500  # tope de memoria; se descartan los más viejos
@@ -249,6 +253,9 @@ class TransactionService:
         names = _category_names(categories)
         examples = await self._corrections.examples(user)
         extraction = await self._extractor.extract(text, names, now_local, previous, examples)
+        # Un monto absurdo del LLM no cabe en la base: se pregunta en vez de dar un error genérico.
+        if any(amount >= MAX_AMOUNT for amount in extraction.amounts()):
+            return Ask(TOO_LARGE)
 
         # `/corregir` nunca anota ni consulta: si el LLM lo leyó como otra cosa
         # («/corregir almuerzo 20 bs» → un gasto nuevo), se pregunta en vez de duplicar.

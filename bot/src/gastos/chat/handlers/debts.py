@@ -189,6 +189,12 @@ def _totals(debts: list[Debt]) -> str:
     return " + ".join(_money(v, c) for c, v in by_currency.items())
 
 
+# Telegram rechaza los mensajes de más de 4096 caracteres; el margen deja lugar a los
+# encabezados y a la nota final. Se mide el HTML, que es más largo que el texto que cuenta
+# Telegram, así que el corte queda del lado seguro.
+MAX_LIST_CHARS: Final = 3700
+
+
 def debt_list_text(answer: DebtList, user: User) -> str:
     tz = ZoneInfo(user.timezone)
     debts = answer.debts
@@ -198,13 +204,27 @@ def debt_list_text(answer: DebtList, user: User) -> str:
             text = f"No tienes deudas pendientes con {escape(answer.counterparty)}."
         return text
     sections: list[str] = []
+    used = 0
+    hidden = 0
     for direction, title in (("i_owe", "Debes"), ("owed_to_me", "Te deben")):
         group = [d for d in debts if d.direction == direction]
         if not group:
             continue
+        # Los totales siempre suman todas las deudas, aunque no quepan todas en la lista.
         total = _totals(group)
-        header = f"<b>{title}</b>" + (f" (total pendiente: {total})" if total else "")
-        sections.append("\n".join([header, *(f"• {debt_line(d, tz)}" for d in group)]))
+        lines = [f"<b>{title}</b>" + (f" (total pendiente: {total})" if total else "")]
+        used += len(lines[0]) + 2
+        for d in group:
+            line = f"• {debt_line(d, tz)}"
+            if hidden or used + len(line) + 1 > MAX_LIST_CHARS:
+                hidden += 1  # una vez lleno, se corta en orden: no se saltan deudas
+                continue
+            lines.append(line)
+            used += len(line) + 1
+        sections.append("\n".join(lines))
+    if hidden:
+        more = "1 deuda más" if hidden == 1 else f"{hidden} deudas más"
+        sections.append(f"…y {more}. Puedes verlas todas en la web, en Deudas.")
     return "\n\n".join(sections)
 
 

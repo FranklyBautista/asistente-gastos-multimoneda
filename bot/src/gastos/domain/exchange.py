@@ -88,6 +88,10 @@ def complete_amounts(
             from_amount = _amount(to_amount * quoted_rate if inverted else to_amount / quoted_rate)
         else:
             return None
+    # Un monto calculado puede redondearse a cero (5 COP a una tasa de 4000 son 0,00125 USD):
+    # no hay cambio que anotar y dividir entre él fallaría. Se pregunta como si faltara.
+    if from_amount <= 0 or to_amount <= 0:
+        return None
     return ExchangeAmounts(from_amount, to_amount, _rate(to_amount / from_amount))
 
 

@@ -11,7 +11,7 @@ reinicio o una corrida repetida del programador no duplican el mensaje (ADR 0008
 """
 
 import json
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -140,6 +140,15 @@ class Recipients(Protocol):
 
 
 Send = Callable[[User, str], Awaitable[None]]
+
+
+class RecipientUnreachable(Exception):
+    """El envío no llegará esta semana (p. ej., el usuario bloqueó el bot).
+
+    Lo lanza la función de envío de main.py al traducir el error de Telegram, para que este
+    servicio no dependa de aiogram. A diferencia de un fallo pasajero, no libera la reserva:
+    reintentar cada 15 minutos solo gastaría llamadas al LLM.
+    """
 
 
 @dataclass(frozen=True, slots=True)
@@ -305,8 +314,12 @@ class WeeklySummaryService:
         send_hour: int = 18,
         debts: PendingDebts | None = None,
         runway: RunwaySource | None = None,
+        allowed_ids: Iterable[int] | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
+        # ALLOWED_TELEGRAM_IDS: quien sale de la lista deja de recibir el resumen, igual que
+        # deja de poder escribir (AllowlistMiddleware). None = sin filtro (pruebas).
+        self._allowed = None if allowed_ids is None else frozenset(allowed_ids)
         self._debts = debts
         self._runway = runway
         self._reports = reports
@@ -362,12 +375,18 @@ class WeeklySummaryService:
         now = self._clock()
         sent = 0
         for user in await self._recipients.onboarded():
+            if self._allowed is not None and user.telegram_id not in self._allowed:
+                continue
             week = self.due_week(user, now)
             if week is None or not await self._sent.claim(user.id, week):
                 continue
             try:
                 summary = await self.compose(user, now)
                 await send(user, summary.text)
+            except RecipientUnreachable:
+                # La reserva queda tomada: no se reintenta hasta la semana que viene.
+                log.info("weekly_summary_unreachable", user_id=str(user.id))
+                continue
             except Exception as exc:  # un usuario con error no frena a los demás
                 await self._sent.release(user.id, week)
                 log.error("weekly_summary_failed", user_id=str(user.id), error=type(exc).__name__)

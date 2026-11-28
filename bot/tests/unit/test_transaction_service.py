@@ -19,7 +19,7 @@ from gastos.services.exchanges import ExchangeService
 from gastos.services.outcomes import Ask, NotATransaction
 from gastos.services.query_tools import QueryService
 from gastos.services.rates import RateService
-from gastos.services.transactions import NeedsCurrency, Saved, TransactionService
+from gastos.services.transactions import TOO_LARGE, NeedsCurrency, Saved, TransactionService
 from tests.fakes import (
     FakeCorrectionStore,
     FakeDebtStore,
@@ -242,3 +242,15 @@ def test_pick_account_con_pista_desconocida_usa_la_primera() -> None:
     assert pick_account(accounts, "VES", "mercantil") == accounts[0]
     assert pick_account(accounts, "VES", "Efectivo") == accounts[1]
     assert pick_account(accounts, "USDT", None) == accounts[4]
+
+
+async def test_monto_absurdo_del_llm_se_pregunta_y_no_se_guarda() -> None:
+    svc, store = service(tx(amount=1e15, currency="USD", category="comida"))
+    assert await svc.register_text(USER, "gasté un montón") == Ask(TOO_LARGE)
+    assert store.batches == []
+
+
+async def test_monto_absurdo_en_un_cambio_tambien_se_pregunta() -> None:
+    exchange = {"from_currency": "USDT", "to_currency": "VES", "from_amount": 50, "to_amount": 1e16}
+    svc, _ = service(intent="log_exchange", transactions=[], exchange=exchange)
+    assert await svc.register_text(USER, "cambié 50 usdt") == Ask(TOO_LARGE)
