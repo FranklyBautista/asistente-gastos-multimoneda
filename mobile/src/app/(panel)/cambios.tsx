@@ -10,7 +10,7 @@ import {
   formatRate,
 } from "@/lib/format";
 import { useLinkedUser } from "@/lib/hooks";
-import { type ExchangeRow, getExchanges } from "@/lib/queries";
+import { type ExchangeRow, getExchangeStats, getExchanges } from "@/lib/queries";
 import { colors } from "@/theme";
 
 /** Historial de exchange_history: tasa efectiva contra la de referencia y el promedio. */
@@ -21,21 +21,26 @@ export default function ExchangesScreen() {
     queryFn: getExchanges,
     enabled: Boolean(user.data),
   });
-  const refresh = () => void (user.data ? exchanges.refetch() : user.refetch());
+  // El promedio sale de la base sobre todos los cambios; la lista trae los últimos 200.
+  const stats = useQuery({
+    queryKey: ["exchanges", "stats"],
+    queryFn: getExchangeStats,
+    enabled: Boolean(user.data),
+  });
+  const refresh = () =>
+    void (user.data ? Promise.all([exchanges.refetch(), stats.refetch()]) : user.refetch());
 
   let body;
-  if (user.isPending || (user.data && exchanges.isPending)) body = <Loading />;
-  else if (user.isError || exchanges.isError) body = <ErrorState onRetry={refresh} />;
+  if (user.isPending || (user.data && (exchanges.isPending || stats.isPending))) body = <Loading />;
+  else if (user.isError || exchanges.isError || stats.isError)
+    body = <ErrorState onRetry={refresh} />;
   else if (!user.data) body = <LinkBanner />;
   else if (!exchanges.data?.length) {
     body = (
       <Empty>Todavía no hay cambios. Anota uno en Telegram: «cambié 50 usdt a bs a 985».</Empty>
     );
   } else {
-    const diffs = exchanges.data.flatMap((e) =>
-      e.differencePct === null ? [] : [e.differencePct],
-    );
-    const average = diffs.length ? diffs.reduce((a, b) => a + b, 0) / diffs.length : null;
+    const average = stats.data!.average;
     body = (
       <>
         {average !== null ? (
@@ -56,7 +61,11 @@ export default function ExchangesScreen() {
   }
 
   return (
-    <Screen title="Cambios" refreshing={exchanges.isRefetching} onRefresh={refresh}>
+    <Screen
+      title="Cambios"
+      refreshing={exchanges.isRefetching || stats.isRefetching}
+      onRefresh={refresh}
+    >
       {body}
     </Screen>
   );

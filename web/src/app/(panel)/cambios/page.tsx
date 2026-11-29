@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import { ArrowRightIcon, SendIcon } from "@/components/icons";
 import { Empty, LinkBanner, Loading } from "@/components/panel";
-import { type ExchangeRow, getExchanges, getSession } from "@/lib/data";
+import { type ExchangeRow, getExchangeStats, getExchanges, getSession } from "@/lib/data";
 import {
   CURRENCY_LABELS,
   type Currency,
@@ -37,11 +37,9 @@ function describeRate(rate: number, from: Currency, to: Currency): string {
 async function Exchanges() {
   const { user } = await getSession();
   if (!user) return <LinkBanner />;
-  const exchanges = await getExchanges();
-  const compared = exchanges.filter((e) => e.differencePct !== null);
-  const average = compared.length
-    ? compared.reduce((sum, e) => sum + (e.differencePct ?? 0), 0) / compared.length
-    : null;
+  // La lista trae los últimos 200 cambios; el promedio sale de la base sobre todos.
+  const [exchanges, stats] = await Promise.all([getExchanges(), getExchangeStats()]);
+  const average = stats.average;
 
   return (
     <>
@@ -66,7 +64,7 @@ async function Exchanges() {
               {formatPercent(Number(average.toFixed(2)))}
             </span>
             <span className="text-[13px] font-semibold opacity-75">
-              en {compared.length} {compared.length === 1 ? "cambio" : "cambios"}
+              en {stats.compared} {stats.compared === 1 ? "cambio" : "cambios"}
             </span>
           </p>
           <p className="text-xs font-medium opacity-80">

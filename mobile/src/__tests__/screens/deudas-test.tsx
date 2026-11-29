@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 
 import DebtsScreen from "@/app/(panel)/deudas";
-import { type DebtRow, getDebts, getLinkedUser } from "@/lib/queries";
+import { type DebtRow, getDebtTotals, getDebts, getLinkedUser } from "@/lib/queries";
 import { fakeLinkedUser, renderScreen } from "@/test-utils";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
@@ -12,10 +12,12 @@ jest.mock("@/lib/queries", () => ({
   ...jest.requireActual("@/lib/queries"),
   getLinkedUser: jest.fn(),
   getDebts: jest.fn(),
+  getDebtTotals: jest.fn(),
 }));
 
 const linkedUser = jest.mocked(getLinkedUser);
 const debts = jest.mocked(getDebts);
+const totals = jest.mocked(getDebtTotals);
 
 const user = fakeLinkedUser({ displayName: "Frankly" });
 const debt: DebtRow = {
@@ -30,10 +32,19 @@ const debt: DebtRow = {
   incurredAt: "2026-11-20T15:00:00Z",
 };
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  totals.mockResolvedValue([]);
+});
 
-test("suma lo pendiente por moneda y deja las liquidadas al final, tachadas", async () => {
+test("los totales vienen de la base y las liquidadas van al final, tachadas", async () => {
   linkedUser.mockResolvedValue(user);
+  // La base suma todas las deudas, también las que no caben en la lista.
+  totals.mockResolvedValue([
+    { direction: "i_owe", currency: "USD", remaining: 20 },
+    { direction: "i_owe", currency: "USD", remaining: 1010 },
+    { direction: "owed_to_me", currency: "VES", remaining: 20 },
+  ]);
   debts.mockResolvedValue([
     { ...debt, id: "s", counterparty: "Ana", status: "settled", remaining: 0 },
     debt,
@@ -43,8 +54,8 @@ test("suma lo pendiente por moneda y deja las liquidadas al final, tachadas", as
   await renderScreen(<DebtsScreen />);
 
   expect(await screen.findByText("Le debes 20,00 USD a Miguel")).toBeTruthy();
-  // Debes: 20 de Miguel + 10 que quedan de Luis; la de Ana ya no cuenta.
-  expect(screen.getByText(/^30,00/)).toBeTruthy();
+  // Debes: lo que suma la base por persona (no las 3 deudas de la lista).
+  expect(screen.getByText(/^1\.030,00/)).toBeTruthy();
   expect(screen.getByText("Rosa te debe 20,00 Bs")).toBeTruthy();
   expect(screen.getByText("Quedan 10,00")).toBeTruthy();
   const items = screen.getAllByLabelText(/Le debes|te debe/);

@@ -2,7 +2,14 @@ import { Suspense } from "react";
 
 import { SendIcon } from "@/components/icons";
 import { Chip, Empty, LinkBanner, Loading } from "@/components/panel";
-import { type DebtDirection, type DebtRow, getDebts, getSession } from "@/lib/data";
+import {
+  type DebtDirection,
+  type DebtRow,
+  type DebtTotal,
+  getDebts,
+  getDebtTotals,
+  getSession,
+} from "@/lib/data";
 import {
   CURRENCIES,
   CURRENCY_LABELS,
@@ -59,12 +66,13 @@ export default function DebtsPage({ searchParams }: PageProps<"/deudas">) {
   );
 }
 
-/** Lo pendiente sumado por moneda original: nunca se mezclan monedas en un total. */
-function pendingByCurrency(debts: DebtRow[]): [Currency, number][] {
+/**
+ * Lo pendiente sumado por moneda original: nunca se mezclan monedas en un total. Sale de
+ * `debt_pending_totals`, que suma todas las deudas en la base (la lista trae como mucho 500).
+ */
+function pendingByCurrency(rows: DebtTotal[]): [Currency, number][] {
   const totals = new Map<Currency, number>();
-  for (const d of debts) {
-    if (d.status !== "settled") totals.set(d.currency, (totals.get(d.currency) ?? 0) + d.remaining);
-  }
+  for (const t of rows) totals.set(t.currency, (totals.get(t.currency) ?? 0) + t.remaining);
   return CURRENCIES.filter((c) => totals.has(c)).map((c) => [c, totals.get(c) ?? 0]);
 }
 
@@ -72,7 +80,7 @@ async function Debts({ searchParams }: Pick<PageProps<"/deudas">, "searchParams"
   const { user } = await getSession();
   if (!user) return <LinkBanner />;
   const filters = parseFilters(await searchParams);
-  const all = await getDebts();
+  const [all, totals] = await Promise.all([getDebts(), getDebtTotals()]);
   const people = [...new Map(all.map((d) => [d.counterpartyKey, d.counterparty])).entries()].sort(
     (a, b) => a[0].localeCompare(b[0]),
   );
@@ -84,8 +92,14 @@ async function Debts({ searchParams }: Pick<PageProps<"/deudas">, "searchParams"
   );
   const pending = debts.filter((d) => d.status !== "settled");
   const settled = debts.filter((d) => d.status === "settled");
-  const owe = pendingByCurrency(pending.filter((d) => d.direction === "i_owe"));
-  const owed = pendingByCurrency(pending.filter((d) => d.direction === "owed_to_me"));
+  const shown = totals.filter(
+    (t) =>
+      (!filters.direction || t.direction === filters.direction) &&
+      (!filters.currency || t.currency === filters.currency) &&
+      (!filters.person || t.counterpartyKey === filters.person),
+  );
+  const owe = pendingByCurrency(shown.filter((t) => t.direction === "i_owe"));
+  const owed = pendingByCurrency(shown.filter((t) => t.direction === "owed_to_me"));
 
   return (
     <>

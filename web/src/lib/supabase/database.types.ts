@@ -351,7 +351,7 @@ isOneToOne: false
                   ]
                 },"account_balances_usd": {
                   Row: {
-                    "account_id": string | null,"balance": number | null,"balance_usd": number | null,"currency": string | null,"name": string | null,"rate_fetched_at": string | null,"rate_source": string | null,"rate_stale": boolean | null,"usd_per_unit": number | null
+                    "account_id": string | null,"balance": number | null,"balance_usd": number | null,"currency": string | null,"name": string | null,"rate_fetched_at": string | null,"rate_replaced": string | null,"rate_source": string | null,"rate_stale": boolean | null,"usd_per_unit": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -384,13 +384,29 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"debt_pending_totals": {
+                  Row: {
+                    "counterparty_key": string | null,"currency": string | null,"debts": number | null,"direction": string | null,"remaining": number | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
+                  ]
                 },"exchange_history": {
                   Row: {
                     "difference_pct": number | null,"effective_rate": number | null,"from_account": string | null,"from_amount": number | null,"from_currency": string | null,"id": string | null,"occurred_at": string | null,"reference_rate": number | null,"to_account": string | null,"to_amount": number | null,"to_currency": string | null
                   }
                   ComputedFields: never
                   Relationships: [
-                    
+
+                  ]
+                },"exchange_stats": {
+                  Row: {
+                    "avg_difference_pct": number | null,"compared": number | null,"exchanges": number | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+
                   ]
                 },"latest_rates": {
                   Row: {

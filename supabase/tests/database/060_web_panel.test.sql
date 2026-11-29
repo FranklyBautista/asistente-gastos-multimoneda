@@ -86,11 +86,11 @@ select is(
 select is((select count(*)::int from account_balances_usd), 4, 'Ana ve solo sus 4 saldos');
 select is(
   (select balance_usd from account_balances_usd where currency = 'VES'),
-  (49250 - 1000) * 0.0016, 'los Bs se valoran con la tasa BCV de Ana'
+  (49250 - 1000) * 0.0010, 'con su BCV vieja, los Bs de Ana usan la paralela fresca (como el bot)'
 );
 select is(
-  (select rate_stale from account_balances_usd where currency = 'VES'), true,
-  'la tasa BCV de hace 10 horas está vieja'
+  (select (rate_stale, rate_replaced)::text from account_balances_usd where currency = 'VES'),
+  '(f,bcv)', 'la paralela de hace 1 hora no está vieja y avisa que reemplazó la BCV'
 );
 select is(
   (select (rate_source, usd_per_unit, balance_usd)::text from account_balances_usd

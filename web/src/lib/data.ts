@@ -66,6 +66,8 @@ export type Balance = {
   usdPerUnit: number | null;
   rateFetchedAt: string | null;
   rateStale: boolean;
+  /** La fuente del usuario que se reemplazó porque no tenía tasa fresca (solo Bs). */
+  rateReplaced: string | null;
 };
 
 export async function getBalances(): Promise<Balance[]> {
@@ -90,6 +92,7 @@ export async function getBalances(): Promise<Balance[]> {
       usdPerUnit: row.usd_per_unit === null ? null : Number(row.usd_per_unit),
       rateFetchedAt: row.rate_fetched_at,
       rateStale: Boolean(row.rate_stale),
+      rateReplaced: row.rate_replaced,
     };
   });
 }
@@ -384,4 +387,38 @@ export async function getDebts(): Promise<DebtRow[]> {
     incurredAt: String(r.incurred_at),
     lastPaidAt: r.last_paid_at,
   }));
+}
+
+/** Lo pendiente por dirección, moneda y persona (`debt_pending_totals`), sobre todas las deudas. */
+export type DebtTotal = {
+  direction: DebtDirection;
+  currency: Currency;
+  counterpartyKey: string;
+  remaining: number;
+};
+
+export async function getDebtTotals(): Promise<DebtTotal[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("debt_pending_totals").select("*");
+  if (error) throw new Error(`No se pudieron leer los totales de deudas: ${error.message}`);
+  return data.map((r) => ({
+    direction: r.direction === "owed_to_me" ? "owed_to_me" : "i_owe",
+    currency: currency(r.currency),
+    counterpartyKey: String(r.counterparty_key),
+    remaining: Number(r.remaining),
+  }));
+}
+
+/** El promedio de la diferencia de todos los cambios (`exchange_stats`); null si no hay. */
+export type ExchangeStats = { exchanges: number; compared: number; average: number | null };
+
+export async function getExchangeStats(): Promise<ExchangeStats> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("exchange_stats").select("*").maybeSingle();
+  if (error) throw new Error(`No se pudo leer el promedio de los cambios: ${error.message}`);
+  return {
+    exchanges: Number(data?.exchanges ?? 0),
+    compared: Number(data?.compared ?? 0),
+    average: data?.avg_difference_pct == null ? null : Number(data.avg_difference_pct),
+  };
 }
