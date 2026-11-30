@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final
 
-from gastos.domain.transaction import MIN_CURRENCY_CONFIDENCE
+from gastos.domain.transaction import MIN_CURRENCY_CONFIDENCE, concept_or_none
 from gastos.extraction.schema import Extraction, ParsedTransaction
 
 # Orden en que se muestran las métricas.
@@ -27,6 +27,7 @@ CHECKS: Final = (
     "moneda clara anotada",
     "moneda dudosa preguntada",
     "categoría",
+    "concepto",
     "fecha",
     "cambio",
     "consulta",
@@ -116,6 +117,14 @@ def _score_transactions(
         result.check("moneda", currency_ok, detail)
         bucket = "moneda dudosa preguntada" if want["currency"] is None else "moneda clara anotada"
         result.check(bucket, currency_ok, detail)
+        if "has_concept" in want:
+            # Con la misma regla que el bot: «gasto» o «pago» cuentan como sin concepto.
+            has = concept_or_none(tx.description) is not None
+            result.check(
+                "concepto",
+                has == want["has_concept"],
+                f"{label} esperaba concepto={want['has_concept']}, vino {tx.description!r}",
+            )
         if "category" in want:
             result.check(
                 "categoría",

@@ -60,7 +60,11 @@ Moneda (currency y currency_confidence):
 Categoría: usa exactamente un nombre de la lista de categorías del tipo correcto
 (gasto o ingreso). Si ninguna encaja con claridad, null.
 
-Descripción: qué fue, en pocas palabras y en minúsculas ("almuerzo", "pasaje", "netflix").
+Concepto (description): en un gasto, qué fue; en un ingreso, de dónde vino. En pocas
+palabras y en minúsculas ("almuerzo", "pasaje", "netflix", "sueldo", "venta de la bici").
+Si el mensaje no lo dice ("gasté $15", "me pagaron 200 usdt", "me entraron 50 dólares"),
+description es null: el bot lo pregunta. No inventes el concepto ni pongas palabras que no
+dicen nada ("gasto", "pago", "ingreso", "compra", "dinero").
 
 Cuenta (account_hint): solo si el mensaje la menciona ("efectivo", "binance", "banesco").
 
@@ -170,12 +174,11 @@ Ejemplos (mensaje -> JSON):
 
 "me pagaron 200 usdt" ->
 {"intent":"log_transactions","confidence":0.95,"transactions":[{"kind":"income","amount":200,
-"currency":"USDT","currency_confidence":0.95,"category":"otros ingresos",
-"description":"pago recibido"}]}
+"currency":"USDT","currency_confidence":0.95,"category":null,"description":null}]}
 
 "gasté $15" ->
 {"intent":"log_transactions","confidence":0.85,"transactions":[{"kind":"expense","amount":15,
-"currency":null,"currency_confidence":0,"category":null,"description":"gasto"}]}
+"currency":null,"currency_confidence":0,"category":null,"description":null}]}
 
 "almuerzo 15 y café 3 en dólares" ->
 {"intent":"log_transactions","confidence":0.95,"transactions":[

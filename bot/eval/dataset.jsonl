@@ -110,3 +110,8 @@
 {"id": "col-02", "text": "¿para cuántos días me alcanza lo que tengo?", "intent": "query", "query": {"tool": "runway"}}
 {"id": "col-03", "text": "¿cómo va mi colchón?", "intent": "query", "query": {"tool": "runway"}}
 {"id": "col-04", "text": "¿cuánto tengo?", "intent": "query", "query": {"tool": "account_balances"}}
+{"id": "con-01", "text": "gasté 15 dólares", "intent": "log_transactions", "transactions": [{"kind": "expense", "amount": 15, "currency": "USD", "has_concept": false}]}
+{"id": "con-02", "text": "me entraron 50 usdt", "intent": "log_transactions", "transactions": [{"kind": "income", "amount": 50, "currency": "USDT", "has_concept": false}]}
+{"id": "con-03", "text": "me pagaron 300 dólares por la página web del cliente", "intent": "log_transactions", "transactions": [{"kind": "income", "amount": 300, "currency": "USD", "has_concept": true}]}
+{"id": "con-04", "text": "pagué 20 mil pesos", "intent": "log_transactions", "transactions": [{"kind": "expense", "amount": 20000, "currency": "COP", "has_concept": false}]}
+{"id": "con-05", "text": "vendí la bici en 80 dólares", "intent": "log_transactions", "transactions": [{"kind": "income", "amount": 80, "currency": "USD", "has_concept": true}]}

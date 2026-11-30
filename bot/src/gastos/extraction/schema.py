@@ -34,7 +34,11 @@ class ParsedTransaction(LLMOutput):
     )
     currency_confidence: float = Field(ge=0, le=1)
     category: str | None = Field(default=None, description="Nombre de una categoría de la lista")
-    description: str = Field(description="Qué fue, en pocas palabras y en minúsculas")
+    description: str | None = Field(
+        default=None,
+        description="Concepto en minúsculas: qué fue el gasto o de dónde vino el ingreso; "
+        "null si el mensaje no lo dice",
+    )
     account_hint: str | None = Field(
         default=None, description='Cuenta mencionada: "banesco", "binance", "efectivo"'
     )

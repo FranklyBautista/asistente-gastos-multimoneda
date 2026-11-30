@@ -1,5 +1,6 @@
 """Movimientos (gastos e ingresos) antes y después de guardarse."""
 
+import re
 from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
@@ -21,15 +22,52 @@ FALLBACK_CATEGORY: Final[dict[TransactionKind, str]] = {
 }
 
 
+# Palabras que no dicen qué fue un gasto ni de dónde vino un ingreso (ADR 0020). El LLM a
+# veces las pone en vez de dejar el concepto en null; con ellas el bot pregunta igual.
+GENERIC_CONCEPTS: Final = frozenset(
+    {
+        "algo",
+        "cobro",
+        "compra",
+        "dinero",
+        "gasto",
+        "gastos",
+        "ingreso",
+        "ingresos",
+        "movimiento",
+        "otro",
+        "otros",
+        "pago",
+        "pago recibido",
+        "pagos",
+        "plata",
+        "sin descripción",
+        "varios",
+    }
+)
+
+
+def concept_or_none(text: str | None) -> str | None:
+    """El concepto tal como se guardará, o None si falta o no dice nada («gasto», «pago»)."""
+    cleaned = re.sub(r"\s+", " ", (text or "").strip())[:200]
+    if not cleaned or cleaned.casefold() in GENERIC_CONCEPTS:
+        return None
+    return cleaned
+
+
 @dataclass(frozen=True, slots=True)
 class TransactionDraft:
-    """Un movimiento entendido del texto, todavía sin cuenta, tasa ni id."""
+    """Un movimiento entendido del texto, todavía sin cuenta, tasa ni id.
+
+    `description` es el concepto: qué fue el gasto o de dónde vino el ingreso. None = el
+    mensaje no lo dice, y sin él no se guarda (ADR 0020).
+    """
 
     kind: TransactionKind
     amount: Decimal
     currency: Currency | None
     currency_confidence: float
-    description: str
+    description: str | None
     category: str | None = None
     account_hint: str | None = None
     occurred_at: datetime | None = None  # None = ahora
@@ -43,6 +81,10 @@ class TransactionDraft:
     @property
     def needs_currency(self) -> bool:
         return self.currency is None or self.currency_confidence < MIN_CURRENCY_CONFIDENCE
+
+    @property
+    def needs_concept(self) -> bool:
+        return self.description is None
 
     def with_currency(self, currency: Currency) -> "TransactionDraft":
         """La moneda que eligió el usuario: desde ahí es segura."""

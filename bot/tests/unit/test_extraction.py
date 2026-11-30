@@ -111,3 +111,23 @@ def test_el_llm_ve_todos_los_campos_como_obligatorios() -> None:
         assert set(definition["required"]) == set(definition["properties"])
     # Del lado de Python siguen siendo opcionales.
     assert Extraction.model_validate({"intent": "other", "confidence": 1}).transactions == []
+
+
+@pytest.mark.parametrize(
+    ("description", "category", "expected"),
+    [
+        ("  almuerzo   del  lunes ", "comida", "almuerzo del lunes"),
+        (None, None, None),  # sin concepto: el servicio pregunta
+        ("Gasto", None, None),  # genérico, aunque venga con mayúscula
+        ("pago recibido", None, None),
+        (None, "comida", "comida"),  # «gasté 15 en comida»: la categoría lo dice
+        (None, "otros", None),  # la de respaldo no dice nada
+        ("", "mascotas", None),  # categoría inventada: se descarta y no cuenta
+    ],
+)
+def test_el_concepto_sale_del_texto_o_de_una_categoria_concreta(
+    description: str | None, category: str, expected: str | None
+) -> None:
+    [draft] = to_drafts([parsed(description=description, category=category)], CATEGORIES, NOW)
+    assert draft.description == expected
+    assert draft.needs_concept is (expected is None)

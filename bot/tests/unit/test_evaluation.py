@@ -141,3 +141,24 @@ def test_cada_caso_se_puede_puntuar(case: dict[str, Any]) -> None:
     for t in case.get("transactions", []):
         assert t["kind"] in ("expense", "income")
         assert t["currency"] in ("VES", "COP", "USD", "USDT", None)
+
+
+def test_el_concepto_generico_cuenta_como_faltante() -> None:
+    case = {
+        "id": "con-01",
+        "intent": "log_transactions",
+        "transactions": [
+            {"kind": "expense", "amount": 15, "currency": "USD", "has_concept": False}
+        ],
+    }
+    for description in (None, "gasto"):  # el bot preguntaría: bien
+        got = extraction(
+            intent="log_transactions",
+            transactions=[tx(amount=15, currency="USD", description=description)],
+        )
+        assert score_case(case, got, NOW).checks["concepto"] == [True]
+    invented = extraction(
+        intent="log_transactions",
+        transactions=[tx(amount=15, currency="USD", description="almuerzo")],
+    )
+    assert score_case(case, invented, NOW).checks["concepto"] == [False]
