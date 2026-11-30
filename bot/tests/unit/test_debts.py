@@ -18,6 +18,7 @@ from gastos.domain.conversion import Rate
 from gastos.domain.debt import (
     Debt,
     DebtDraft,
+    PaidAmount,
     PaymentDraft,
     clean_counterparty,
     counterparty_key,
@@ -491,3 +492,144 @@ def test_la_lista_larga_cabe_en_un_mensaje_de_telegram() -> None:
 def test_la_lista_corta_no_avisa_de_mas() -> None:
     text = debt_list_text(DebtList([debt(), debt("Pedro")], None), USER)
     assert "más" not in text
+
+
+# ---- Pagar con otra moneda (ADR 0019) ----
+
+
+def usdt(amount: str, equivalent: str | None = None, **fields: Any) -> PaymentDraft:
+    """«abonados 20 USDT a miguel, equivalente a 20 USD»."""
+    base: dict[str, Any] = {
+        "amount": amount,
+        "currency": "USDT",
+        "debt_amount": None if equivalent is None else Decimal(equivalent),
+    }
+    return payment(**(base | fields))
+
+
+def test_sin_deudas_en_la_moneda_del_pago_sirven_las_demas() -> None:
+    en_usd, en_bs = debt(), debt(currency="VES")
+    assert matching_debts([en_usd, en_bs], usdt("20")) == [en_usd, en_bs]
+    # Con deudas en la moneda del pago, solo esas: nunca se mezclan.
+    en_usdt = debt(currency="USDT")
+    assert matching_debts([en_usd, en_usdt], usdt("20")) == [en_usdt]
+    # La moneda de la equivalencia filtra de verdad.
+    assert matching_debts([en_usd, en_bs], usdt("20", debt_currency="VES")) == [en_bs]
+    assert matching_debts([en_usd], usdt("20", debt_currency="COP")) == []
+
+
+async def test_abonar_usdt_a_una_deuda_en_usd_baja_lo_equivalente() -> None:
+    miguel = debt(amount="100")
+    svc, store, _ = setup(miguel)
+    outcome = await svc.settle(USER, usdt("20", "20"), "abonados 20 usdt a miguel = 20 usd")
+    assert isinstance(outcome, ChooseAccount)
+    assert outcome.amount == Decimal(20)
+    assert outcome.paid == PaidAmount(Decimal(20), "USDT")
+    assert [a.name for a in outcome.accounts] == ["wallet USDT"]  # las de lo entregado
+
+    saved = await svc.choose_account(USER, outcome.token, 0)
+    assert isinstance(saved, PaymentSaved)
+    assert (saved.debt.status, saved.debt.remaining) == ("partial", Decimal(80))
+    movement = saved.movement
+    assert movement is not None
+    assert (movement.amount, movement.currency) == (Decimal(20), "USDT")
+    assert movement.snapshot.amount_usd == Decimal("19.980000")  # tasa de USDT, no la de USD
+    assert store.paid[saved.payment_id] == PaidAmount(Decimal(20), "USDT")
+
+
+async def test_cobrar_en_bs_una_deuda_en_usd_crea_el_ingreso_en_bs() -> None:
+    svc, _, _ = setup(debt("Luisa", "10", "USD", "owed_to_me"))
+    p = payment(
+        "luisa",
+        amount="5000",
+        currency="VES",
+        debt_amount=Decimal(5),
+        direction="owed_to_me",
+        account_hint="banesco",
+    )
+    outcome = await svc.settle(USER, p, "luisa me pagó 5000 bs, que son 5 dólares")
+    assert isinstance(outcome, PaymentSaved)
+    assert outcome.debt.remaining == Decimal(5)
+    assert outcome.movement is not None
+    assert (outcome.movement.kind, outcome.movement.account_name) == ("income", "banesco")
+    assert (outcome.movement.amount, outcome.movement.currency) == (Decimal(5000), "VES")
+
+
+async def test_sin_equivalencia_se_pregunta_con_la_tasa_de_hoy() -> None:
+    svc, store, _ = setup(debt(amount="100"))
+    outcome = await svc.settle(USER, usdt("20"), "abonados 20 usdt a miguel")
+    assert isinstance(outcome, Ask)
+    assert "pendiente 100,00 USD" in outcome.question
+    assert "¿A cuánto equivalen los 20,00 USDT?" in outcome.question
+    assert "unos 19,98 USD" in outcome.question
+    assert store.payments == {}
+
+
+async def test_sin_monto_en_otra_moneda_pregunta_cuanto_entrego() -> None:
+    svc, _, _ = setup(debt(amount="100"))
+    outcome = await svc.settle(USER, payment(currency="USDT"), "le pagué todo a miguel en usdt")
+    assert isinstance(outcome, Ask)
+    assert "¿Cuántos USDT le pagaste a Miguel y a cuánto equivale en USD?" in outcome.question
+
+
+async def test_con_deudas_en_varias_monedas_pregunta_cual() -> None:
+    en_usd, en_bs = debt(amount="100"), debt(amount="5000", currency="VES")
+    svc, _, _ = setup(en_usd, en_bs)
+    outcome = await svc.settle(USER, usdt("20"), "abonados 20 usdt a miguel")
+    assert isinstance(outcome, Ask)
+    assert "100,00 USD y 5.000,00 Bs" in outcome.question
+    assert "en cuál de esas deudas" in outcome.question
+    # Con la respuesta («20 dólares») ya se sabe cuál.
+    answered = await svc.settle(USER, usdt("20", "20", debt_currency="USD"), "…")
+    assert isinstance(answered, ChooseAccount) and answered.debt.id == en_usd.id
+
+
+async def test_la_equivalencia_no_supera_lo_pendiente() -> None:
+    svc, store, _ = setup(debt(amount="10"))
+    outcome = await svc.settle(USER, usdt("20", "20"), "abonados 20 usdt a miguel = 20 usd")
+    assert isinstance(outcome, Ask)
+    assert "pendiente 10,00 USD" in outcome.question
+    assert store.payments == {}
+
+
+async def test_liquidar_con_otra_moneda_sin_movimiento() -> None:
+    svc, store, _ = setup(debt(amount="20"))
+    outcome = await svc.settle(USER, usdt("20", "20"), "le pagué 20 usdt a miguel = 20 usd")
+    assert isinstance(outcome, ChooseAccount)
+    saved = await svc.choose_account(USER, outcome.token, None)
+    assert isinstance(saved, PaymentSaved)
+    assert saved.movement is None and saved.debt.status == "settled"
+    assert store.paid[saved.payment_id] == PaidAmount(Decimal(20), "USDT")
+
+
+async def test_abono_en_otra_moneda_desde_el_texto() -> None:
+    svc, _ = transactions(
+        {
+            "intent": "settle_debt",
+            "confidence": 0.9,
+            "debt_payment": {
+                "direction": "i_owe",
+                "counterparty": "miguel",
+                "amount": 20,
+                "currency": "USDT",
+                "debt_amount": 20,
+                "debt_currency": "USD",
+            },
+        },
+        debt(amount="100"),
+    )
+    outcome = await svc.register_text(USER, "abonados 20 usdt a la deuda de miguel = 20 usd")
+    assert isinstance(outcome, ChooseAccount)
+    assert (outcome.amount, outcome.paid) == (Decimal(20), PaidAmount(Decimal(20), "USDT"))
+
+
+def test_el_pago_con_otra_moneda_dice_la_equivalencia() -> None:
+    after = debt(amount="100", status="partial", remaining=Decimal(80))
+    paid = PaidAmount(Decimal(20), "USDT")
+    text = payment_text(PaymentSaved(uuid4(), Decimal(20), after, None, paid), USER)
+    assert (
+        "Le pagaste 20,00 USDT (equivale a 20,00 USD) a Miguel; queda pendiente 80,00 USD." in text
+    )
+    settled = debt(amount="20", status="settled", remaining=Decimal(0))
+    text = payment_text(PaymentSaved(uuid4(), Decimal(20), settled, None, paid), USER)
+    assert "Pagada con 20,00 USDT (equivale a 20,00 USD)." in text

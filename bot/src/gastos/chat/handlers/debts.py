@@ -33,7 +33,7 @@ from gastos.chat.keyboards import (
 )
 from gastos.domain.conversion import Rate
 from gastos.domain.currency import Currency, parse_currency
-from gastos.domain.debt import Debt, DebtDirection
+from gastos.domain.debt import Debt, DebtDirection, PaidAmount
 from gastos.domain.money import SYMBOLS, format_number
 from gastos.domain.user import User
 from gastos.services.debts import (
@@ -128,8 +128,10 @@ def no_match_text(outcome: NoMatchingDebt, user: User) -> str:
         head = f"No encontré una deuda pendiente en la que le debas a {name}"
     else:
         head = f"No encontré una deuda pendiente en la que {name} te deba"
-    if p.currency is not None:
-        head += f" en {SYMBOLS[p.currency]}"
+    # Solo la moneda de la equivalencia filtra de verdad: con la del pago, si no hay deudas en
+    # ella se buscan en las demás (pago con otra moneda), así que no encontrar es no tener.
+    if p.debt_currency is not None:
+        head += f" en {SYMBOLS[p.debt_currency]}"
     lines = [f"{head}, así que no anoté nada."]
     if outcome.open_debts:
         tz = ZoneInfo(user.timezone)
@@ -151,8 +153,16 @@ def _pick_label(debt: Debt, tz: ZoneInfo) -> str:
     return f"{label} · {debt.incurred_at.astimezone(tz).strftime('%d/%m')}"
 
 
+def _paid_money(amount: Decimal, debt: Debt, paid: PaidAmount | None) -> str:
+    """ "20,00 USD", o "20,00 USDT (equivale a 20,00 USD)" si se pagó con otra moneda."""
+    if paid is None:
+        return _money(amount, debt.currency)
+    return f"{_money(paid.amount, paid.currency)} (equivale a {_money(amount, debt.currency)})"
+
+
 def choose_account_text(outcome: ChooseAccount) -> str:
-    debt, money = outcome.debt, _money(outcome.amount, outcome.debt.currency)
+    debt = outcome.debt
+    money = _paid_money(outcome.amount, debt, outcome.paid)
     name = escape(debt.counterparty)
     if debt.direction == "i_owe":
         return f"Pago de {money} a {name}. ¿De qué cuenta salió el dinero?"
@@ -160,10 +170,12 @@ def choose_account_text(outcome: ChooseAccount) -> str:
 
 
 def payment_text(saved: PaymentSaved, user: User) -> str:
-    debt, money = saved.debt, _money(saved.amount, saved.debt.currency)
+    debt, money = saved.debt, _paid_money(saved.amount, saved.debt, saved.paid)
     name = escape(debt.counterparty)
     if debt.status == "settled":
         head = f"✅ Deuda liquidada: {debt_line(debt, ZoneInfo(user.timezone))}"
+        if saved.paid is not None:
+            head += f"\nPagada con {money}."
     else:
         did = (
             f"Le pagaste {money} a {name}"

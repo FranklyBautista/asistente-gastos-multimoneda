@@ -102,8 +102,8 @@ select throws_ok(
 );
 select throws_ok(
   $$insert into debt_payments (user_id, debt_id, currency, amount, transaction_id)
-    values ('00000000-0000-0000-0000-0000000000a1', 'd0000000-0000-0000-0000-000000000002',
-            'COP', 1000, '11111111-0000-0000-0000-000000000001')$$,
+    values ('00000000-0000-0000-0000-0000000000a1', 'd0000000-0000-0000-0000-000000000001',
+            'USD', 5, '11111111-0000-0000-0000-000000000001')$$,
   '23505', null, 'un movimiento paga como mucho una deuda'
 );
 

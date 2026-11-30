@@ -133,6 +133,8 @@ def to_payment_draft(parsed: ParsedDebtPayment) -> PaymentDraft:
         amount=_optional_decimal(parsed.amount),
         currency=parsed.currency,
         account_hint=parsed.account_hint,
+        debt_amount=_optional_decimal(parsed.debt_amount),
+        debt_currency=parsed.debt_currency,
     )
 
 

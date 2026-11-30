@@ -111,14 +111,33 @@ class Debt:
 
 
 @dataclass(frozen=True, slots=True)
+class PaidAmount:
+    """Lo que se entregó al pagar una deuda con otra moneda (ADR 0019): «20 USDT»."""
+
+    amount: Decimal
+    currency: Currency
+
+
+@dataclass(frozen=True, slots=True)
 class PaymentDraft:
-    """Un pago entendido del texto. `amount` None = paga todo lo pendiente."""
+    """Un pago entendido del texto. `amount` None = paga todo lo pendiente.
+
+    `amount` y `currency` son lo que se entregó. `debt_amount` y `debt_currency` son la
+    equivalencia en la moneda de la deuda, si la dijo («20 USDT equivalentes a 20 USD»);
+    solo cuentan cuando se paga con otra moneda.
+    """
 
     direction: DebtDirection
     counterparty: str
     amount: Decimal | None
     currency: Currency | None
     account_hint: str | None = None
+    debt_amount: Decimal | None = None
+    debt_currency: Currency | None = None
+
+    def in_other_currency(self, debt: Debt) -> bool:
+        """Se paga `debt` con una moneda distinta de la suya."""
+        return self.currency is not None and self.currency != debt.currency
 
 
 def same_person(wanted: str, debt: Debt) -> bool:
@@ -128,15 +147,26 @@ def same_person(wanted: str, debt: Debt) -> bool:
 
 
 def matching_debts(debts: Sequence[Debt], payment: PaymentDraft) -> list[Debt]:
-    """Las deudas pendientes que puede estar pagando: misma dirección, persona y moneda."""
-    return [
+    """Las deudas pendientes que puede estar pagando: misma dirección y persona, y moneda.
+
+    La moneda es la de la equivalencia si la dijo («equivalente a 20 USD»); si no, la del
+    pago. Si en la del pago no tiene ninguna, valen todas las de esa persona: se paga con
+    otra moneda. Así el resultado nunca mezcla deudas en la moneda del pago con otras.
+    """
+    theirs = [
         d
         for d in debts
         if d.status != "settled"
         and d.direction == payment.direction
         and same_person(payment.counterparty, d)
-        and (payment.currency is None or d.currency == payment.currency)
     ]
+    wanted = payment.debt_currency or payment.currency
+    if wanted is None:
+        return theirs
+    same = [d for d in theirs if d.currency == wanted]
+    if same or payment.debt_currency is not None:
+        return same
+    return theirs
 
 
 def pending_totals(debts: Sequence[Debt]) -> dict[DebtDirection, dict[Currency, Decimal]]:

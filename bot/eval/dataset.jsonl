@@ -88,6 +88,10 @@
 {"id": "pag-07", "text": "le pagué todo lo que le debía a josé", "intent": "settle_debt", "debt_payment": {"direction": "i_owe", "counterparty": "josé", "amount": null}}
 {"id": "pag-08", "text": "me pagaron 200 usdt", "intent": "log_transactions", "transactions": [{"kind": "income", "amount": 200, "currency": "USDT"}]}
 {"id": "pag-09", "text": "le pagué el almuerzo a miguel, 12 dólares", "intent": "log_transactions", "transactions": [{"kind": "expense", "amount": 12, "currency": "USD", "category": "comida"}]}
+{"id": "pag-10", "text": "abonados 20 usdt a la deuda de miguel equivalente a 20 usd", "intent": "settle_debt", "debt_payment": {"direction": "i_owe", "counterparty": "miguel", "amount": 20, "currency": "USDT", "debt_amount": 20, "debt_currency": "USD"}}
+{"id": "pag-11", "text": "le pagué 20 usdt a miguel", "intent": "settle_debt", "debt_payment": {"direction": "i_owe", "counterparty": "miguel", "amount": 20, "currency": "USDT", "debt_amount": null, "debt_currency": null}}
+{"id": "pag-12", "text": "luisa me pagó 3000 bs, que son 5 dólares de lo que me debe", "intent": "settle_debt", "debt_payment": {"direction": "owed_to_me", "counterparty": "luisa", "amount": 3000, "currency": "VES", "debt_amount": 5, "debt_currency": "USD"}}
+{"id": "pag-13", "text": "le aboné 50 mil pesos a carlos de lo que le debo, equivale a 12 dólares", "intent": "settle_debt", "debt_payment": {"direction": "i_owe", "counterparty": "carlos", "amount": 50000, "currency": "COP", "debt_amount": 12, "debt_currency": "USD"}}
 {"id": "dq-01", "text": "¿cuánto debo?", "intent": "query", "query": {"tool": "list_debts", "direction": "i_owe"}}
 {"id": "dq-02", "text": "¿quién me debe plata?", "intent": "query", "query": {"tool": "list_debts", "direction": "owed_to_me"}}
 {"id": "dq-03", "text": "¿cuánto le debo a miguel?", "intent": "query", "query": {"tool": "list_debts", "direction": "i_owe", "counterparty": "miguel"}}

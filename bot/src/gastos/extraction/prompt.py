@@ -10,7 +10,7 @@ from typing import Final
 
 from gastos.domain.correction import CorrectionExample, CorrectionField
 
-PROMPT_VERSION: Final = "extraccion-v7"
+PROMPT_VERSION: Final = "extraccion-v8"
 
 _RULES = """\
 Eres el extractor de un bot de finanzas personales para alguien que vive con cuatro monedas:
@@ -89,6 +89,11 @@ Deudas (debt y debt_payment):
 - counterparty es la otra persona con su nombre tal como lo escribió, sin "a" ni "con".
 - Moneda y monto siguen las mismas reglas de arriba. En debt_payment, amount null si no dice
   cuánto (paga todo lo pendiente) y currency solo si la dice.
+- Una deuda se puede pagar con otra moneda. En debt_payment, amount y currency son lo que
+  entregó; debt_amount y debt_currency, a cuánto equivale en la moneda de la deuda, solo si
+  lo dice ("abonados 20 usdt a la deuda de miguel equivalente a 20 dólares": amount 20 USDT,
+  debt_amount 20 USD). Sin equivalencia, debt_amount y debt_currency van null. Nunca hagas
+  tú la conversión. "Abonar" a una deuda es pagar parte de ella (settle_debt).
 - En debt, category es la categoría de gasto de la lista según lo que fue ("me prestó para
   el almuerzo" -> comida) y description qué fue; null si no lo dice.
 - "Me pagaron 200 usdt" sin una persona es un ingreso (log_transactions), no settle_debt.
@@ -293,6 +298,16 @@ Ejemplos (mensaje -> JSON):
 "luisa me pagó" ->
 {"intent":"settle_debt","confidence":0.85,"transactions":[],"debt_payment":{
 "direction":"owed_to_me","counterparty":"luisa","amount":null,"currency":null}}
+
+"abonados 20 usdt a la deuda de miguel equivalente a 20 usd" ->
+{"intent":"settle_debt","confidence":0.9,"transactions":[],"debt_payment":{
+"direction":"i_owe","counterparty":"miguel","amount":20,"currency":"USDT",
+"debt_amount":20,"debt_currency":"USD"}}
+
+"luisa me pagó 1000 bs, que son 2 dólares de lo que me debe" ->
+{"intent":"settle_debt","confidence":0.9,"transactions":[],"debt_payment":{
+"direction":"owed_to_me","counterparty":"luisa","amount":1000,"currency":"VES",
+"debt_amount":2,"debt_currency":"USD"}}
 
 "¿cuánto debo?" ->
 {"intent":"query","confidence":0.95,"transactions":[],"query":{"tool":"list_debts",

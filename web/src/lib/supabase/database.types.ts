@@ -100,14 +100,14 @@ isOneToOne: false
                   ]
                 },"debt_payments": {
                   Row: {
-                    "amount": number,"created_at": string,"currency": string,"debt_id": string,"deleted_at": string | null,"id": string,"paid_at": string,"raw_text": string | null,"transaction_id": string | null,"user_id": string
+                    "amount": number,"created_at": string,"currency": string,"debt_id": string,"deleted_at": string | null,"id": string,"paid_amount": number | null,"paid_at": string,"paid_currency": string | null,"raw_text": string | null,"transaction_id": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"currency": string,"debt_id": string,"deleted_at"?: string | null,"id"?: string,"paid_at"?: string,"raw_text"?: string | null,"transaction_id"?: string | null,"user_id": string
+                    "amount": number,"created_at"?: string,"currency": string,"debt_id": string,"deleted_at"?: string | null,"id"?: string,"paid_amount"?: number | null,"paid_at"?: string,"paid_currency"?: string | null,"raw_text"?: string | null,"transaction_id"?: string | null,"user_id": string
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"currency"?: string,"debt_id"?: string,"deleted_at"?: string | null,"id"?: string,"paid_at"?: string,"raw_text"?: string | null,"transaction_id"?: string | null,"user_id"?: string
+                    "amount"?: number,"created_at"?: string,"currency"?: string,"debt_id"?: string,"deleted_at"?: string | null,"id"?: string,"paid_amount"?: number | null,"paid_at"?: string,"paid_currency"?: string | null,"raw_text"?: string | null,"transaction_id"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
