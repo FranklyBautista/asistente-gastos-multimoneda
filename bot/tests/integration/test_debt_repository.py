@@ -3,6 +3,7 @@
 import os
 import random
 from collections.abc import AsyncIterator
+from dataclasses import replace
 from decimal import Decimal
 from uuid import UUID
 
@@ -17,7 +18,7 @@ from gastos.db.repositories.transactions import TransactionRepository
 from gastos.db.repositories.users import UserRepository
 from gastos.domain.account import Account, Category
 from gastos.domain.conversion import UsdSnapshot
-from gastos.domain.debt import Debt, NewDebt
+from gastos.domain.debt import Debt, NewDebt, PaidAmount
 from gastos.domain.errors import DebtChanged
 from gastos.domain.transaction import NewTransaction
 from gastos.domain.user import User
@@ -130,6 +131,53 @@ async def test_un_pago_de_mas_no_deja_nada_guardado(pool: AsyncConnectionPool) -
     with pytest.raises(DebtChanged):
         await repo.pay(user.id, debt, Decimal(25), too_much, "x")
     assert await usd_balance(pool, user.id) == 0  # el gasto se revirtió con el pago
+
+
+async def balance(pool: AsyncConnectionPool, user_id: UUID, currency: str) -> Decimal:
+    async with pool.connection() as conn:
+        cur = await conn.execute(
+            "select balance from account_balances where user_id = %s and currency = %s",
+            (user_id, currency),
+        )
+        row = await cur.fetchone()
+    assert row is not None
+    return row[0]
+
+
+async def test_pagar_con_otra_moneda_mueve_lo_entregado(pool: AsyncConnectionPool) -> None:
+    """20 USDT equivalentes a 20 USD: la deuda baja en USD y el gasto sale de la de USDT."""
+    repo = DebtRepository(pool)
+    user, accounts, categories = await new_user(pool)
+    debt = await repo.insert(user.id, new_debt())
+    paid = PaidAmount(Decimal(20), "USDT")
+    usdt = replace(
+        movement(accounts["USDT"], categories["pago de deudas"], "20"),
+        snapshot=UsdSnapshot(Decimal("0.999"), "coingecko", Decimal("19.98")),
+    )
+    payment_id, saved, after = await repo.pay(user.id, debt, Decimal(20), usdt, "x", paid)
+    assert saved is not None and saved.currency == "USDT"
+    assert (after.status, after.remaining) == ("settled", Decimal(0))
+    assert await balance(pool, user.id, "USDT") == Decimal(-20)
+    assert await balance(pool, user.id, "USD") == 0
+    async with pool.connection() as conn:
+        cur = await conn.execute(
+            "select currency, amount, paid_currency, paid_amount from debt_payments where id = %s",
+            (payment_id,),
+        )
+        assert await cur.fetchone() == ("USD", Decimal(20), "USDT", Decimal(20))
+
+
+async def test_un_gasto_que_no_cuadra_con_lo_entregado_no_se_guarda(
+    pool: AsyncConnectionPool,
+) -> None:
+    repo = DebtRepository(pool)
+    user, accounts, categories = await new_user(pool)
+    debt = await repo.insert(user.id, new_debt())
+    # Gasto en USDT sin decir que se entregaron USDT: la base lo rechaza.
+    usdt = movement(accounts["USDT"], categories["pago de deudas"], "5")
+    with pytest.raises(DebtChanged):
+        await repo.pay(user.id, debt, Decimal(5), usdt, "x")
+    assert await balance(pool, user.id, "USDT") == 0
 
 
 async def test_liquidar_sin_movimiento_y_no_anular_con_pagos(pool: AsyncConnectionPool) -> None:

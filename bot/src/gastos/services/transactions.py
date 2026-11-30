@@ -22,7 +22,7 @@ from gastos.domain.correction import CorrectionExample
 from gastos.domain.currency import Currency
 from gastos.domain.debt import DEBT_CATEGORIES
 from gastos.domain.errors import AccountNotFound
-from gastos.domain.money import MAX_AMOUNT
+from gastos.domain.money import MAX_AMOUNT, format_money, format_number
 from gastos.domain.transaction import (
     FALLBACK_CATEGORY,
     NewTransaction,
@@ -309,6 +309,11 @@ class TransactionService:
         drafts = to_drafts(extraction.transactions, names, now_local)
         if not drafts:
             return Ask("No encontré ningún monto. ¿Cuánto fue y en qué?")
+        # Sin concepto no se guarda (ADR 0020). Va antes que la moneda: la respuesta se junta
+        # con el mensaje anterior y la moneda dudosa se pregunta después con sus botones.
+        missing = [d for d in drafts if d.needs_concept]
+        if missing:
+            return Ask(_concept_question(missing))
         if any(d.needs_currency for d in drafts):
             pending = _Pending(
                 user.id, drafts, raw_text, extraction.confidence, self._clock() + PENDING_TTL
@@ -346,6 +351,8 @@ class TransactionService:
             currency = draft.currency
             if currency is None:  # el flujo de arriba lo impide; si pasa, es un bug
                 raise ValueError("borrador sin moneda")
+            if draft.description is None:  # ídem: sin concepto no se guarda (ADR 0020)
+                raise ValueError("borrador sin concepto")
             account = pick_account(accounts, currency, draft.account_hint)
             if account is None:
                 raise AccountNotFound(currency)
@@ -374,6 +381,24 @@ class TransactionService:
         if self._context is not None:
             result = replace(result, context=await self._context.lines(user, saved))
         return result
+
+
+def _amount_text(draft: TransactionDraft) -> str:
+    """ "los 15,00 USD", o "los 15" si la moneda todavía es dudosa."""
+    if draft.currency is None or draft.needs_currency:
+        return f"los {format_number(draft.amount, 0 if draft.amount % 1 == 0 else 2)}"
+    return f"los {format_money(draft.amount, draft.currency)}"
+
+
+def _concept_question(missing: Sequence[TransactionDraft]) -> str:
+    """Qué fue el gasto o de dónde vino el ingreso: sin eso no se anota (ADR 0020)."""
+    if len(missing) == 1:
+        draft = missing[0]
+        if draft.kind == "expense":
+            return f"¿En qué gastaste {_amount_text(draft)}? Dime el concepto para anotarlo."
+        return f"¿De dónde vinieron {_amount_text(draft)}? Dime el concepto para anotarlo."
+    amounts = ", ".join(_amount_text(d).removeprefix("los ") for d in missing)
+    return f"¿Qué fue cada uno ({amounts})? Necesito el concepto de cada movimiento."
 
 
 def _category_names(categories: Sequence[Category]) -> Categories:

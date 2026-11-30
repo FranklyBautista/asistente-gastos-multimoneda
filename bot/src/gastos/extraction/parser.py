@@ -12,7 +12,7 @@ from gastos.domain.budget import BudgetDraft
 from gastos.domain.correction import CorrectionDraft, CorrectionExample
 from gastos.domain.debt import DebtDraft, PaymentDraft, clean_counterparty
 from gastos.domain.exchange import ExchangeDraft
-from gastos.domain.transaction import TransactionDraft
+from gastos.domain.transaction import FALLBACK_CATEGORY, TransactionDraft, concept_or_none
 from gastos.extraction.prompt import PROMPT_VERSION, system_prompt, user_prompt
 from gastos.extraction.schema import (
     Extraction,
@@ -86,14 +86,20 @@ def to_drafts(
     drafts: list[TransactionDraft] = []
     for item in parsed:
         valid = categories.expense if item.kind == "expense" else categories.income
+        category = item.category if item.category in valid else None
+        # Sin concepto, una categoría concreta lo dice («gasté 15 en comida»); la de
+        # respaldo («otros») no dice nada y el bot pregunta (ADR 0020).
+        concept = concept_or_none(item.description)
+        if concept is None and category is not None and category != FALLBACK_CATEGORY[item.kind]:
+            concept = category
         drafts.append(
             TransactionDraft(
                 kind=item.kind,
                 amount=_to_decimal(item.amount),
                 currency=item.currency,
                 currency_confidence=item.currency_confidence,
-                description=item.description.strip()[:200] or "sin descripción",
-                category=item.category if item.category in valid else None,
+                description=concept,
+                category=category,
                 account_hint=item.account_hint,
                 occurred_at=_parse_occurred_at(item.occurred_at, now_local),
             )
@@ -133,6 +139,8 @@ def to_payment_draft(parsed: ParsedDebtPayment) -> PaymentDraft:
         amount=_optional_decimal(parsed.amount),
         currency=parsed.currency,
         account_hint=parsed.account_hint,
+        debt_amount=_optional_decimal(parsed.debt_amount),
+        debt_currency=parsed.debt_currency,
     )
 
 

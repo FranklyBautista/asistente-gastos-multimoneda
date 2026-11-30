@@ -25,7 +25,7 @@ Las dos categorías globales (`20261115120000_debt_categories`) no se le ofrecen
 
 ### 3. La base garantiza las reglas, no solo el bot
 
-- La FK compuesta `(debt_id, user_id, currency)` impide pagar en otra moneda o la deuda de otra persona. Pagar en otra moneda queda fuera de la v1.
+- La FK compuesta `(debt_id, user_id, currency)` impide pagar en otra moneda o la deuda de otra persona. Pagar en otra moneda queda fuera de la v1 (lo habilita la ADR 0019, que guarda lo entregado aparte y deja esta FK igual).
 - El trigger `debt_payments_check` bloquea la deuda y rechaza un pago que supere lo pendiente o caiga en una deuda anulada. Así dos pagos simultáneos no pasan la validación a la vez. El bot traduce ese error a `DebtChanged` («esa deuda cambió mientras elegías») y no deja nada guardado.
 - `counterparty_key` es una columna generada (minúsculas, sin tildes, un solo espacio), para que el bot y la web no puedan normalizar distinto. `gastos.domain.debt.counterparty_key` repite la regla para buscar en memoria.
 - RLS de solo lectura por dueño y `debt_balances` con `security_invoker`, igual que el resto del panel (ADR 0012).
@@ -49,4 +49,4 @@ Las dos categorías globales (`20261115120000_debt_categories`) no se le ofrecen
 - Evaluación: 20 frases nuevas en `bot/eval/dataset.jsonl` (`deu-`, `pag-` y `dq-`, incluidas «miguel me pagó» y dos que no son deudas). Con Gemini real, 20 de 20 correctas y la dirección 15 de 15.
 - Si el bot se reinicia entre la pregunta y el botón, el botón avisa que expiró y basta con reescribir el mensaje.
 - Editar en la web el gasto que nació de un pago (ADR 0014) puede desajustarlo frente al pago. Se acepta en la v1: la edición web es para corregir errores y el pago sigue siendo la fuente de lo pendiente.
-- Las monedas de una deuda y de su pago siempre coinciden. Pagar 20 USD de deuda con Bs exige anotar antes el cambio de moneda.
+- Las monedas de una deuda y de su pago siempre coinciden. Pagar 20 USD de deuda con Bs exige anotar antes el cambio de moneda. *(Reemplazado por la [ADR 0019](0019-pagos-de-deuda-en-otra-moneda.md): ahora se puede pagar con otra moneda diciendo la equivalencia.)*

@@ -56,7 +56,7 @@ RATES = (
 
 
 def tx(**fields: Any) -> dict[str, Any]:
-    base = {"kind": "expense", "currency_confidence": 0.95, "description": "algo"}
+    base = {"kind": "expense", "currency_confidence": 0.95, "description": "almuerzo"}
     return base | fields
 
 
@@ -113,12 +113,12 @@ async def test_varios_movimientos_se_guardan_juntos() -> None:
     svc, store = service(
         tx(amount=15, currency="USD", category="comida", description="almuerzo"),
         tx(amount=3, currency="USD", category="comida", description="café"),
-        tx(kind="income", amount=200, currency="USDT", description="pago"),
+        tx(kind="income", amount=200, currency="USDT", description="freelance"),
     )
     outcome = await svc.register_text(USER, "almuerzo 15 y café 3 dólares, me pagaron 200 usdt")
     assert isinstance(outcome, Saved)
     assert len(store.batches) == 1
-    assert [t.description for t in outcome.transactions] == ["almuerzo", "café", "pago"]
+    assert [t.description for t in outcome.transactions] == ["almuerzo", "café", "freelance"]
     # Sin categoría reconocida, el ingreso va a la de respaldo de su tipo.
     assert store.batches[0][2].category.name == "otros ingresos"
 
@@ -254,3 +254,59 @@ async def test_monto_absurdo_en_un_cambio_tambien_se_pregunta() -> None:
     exchange = {"from_currency": "USDT", "to_currency": "VES", "from_amount": 50, "to_amount": 1e16}
     svc, _ = service(intent="log_exchange", transactions=[], exchange=exchange)
     assert await svc.register_text(USER, "cambié 50 usdt") == Ask(TOO_LARGE)
+
+
+# ---- Concepto obligatorio (ADR 0020) ----
+
+
+async def test_un_gasto_sin_concepto_se_pregunta_y_no_se_guarda() -> None:
+    svc, store = service(tx(amount=15, currency="USD", description=None))
+    outcome = await svc.register_text(USER, "gasté 15 dólares")
+    assert isinstance(outcome, Ask)
+    assert outcome.question == "¿En qué gastaste los 15,00 USD? Dime el concepto para anotarlo."
+    assert store.batches == []
+
+
+async def test_un_ingreso_sin_procedencia_se_pregunta() -> None:
+    svc, store = service(tx(kind="income", amount=200, currency="USDT", description="pago"))
+    outcome = await svc.register_text(USER, "me pagaron 200 usdt")
+    assert isinstance(outcome, Ask)
+    assert outcome.question.startswith("¿De dónde vinieron los 200,00 USDT?")
+    assert store.batches == []
+
+
+async def test_el_concepto_va_antes_que_la_moneda_dudosa() -> None:
+    svc, _ = service(tx(amount=15, currency=None, currency_confidence=0, description=None))
+    outcome = await svc.register_text(USER, "gasté $15")
+    assert isinstance(outcome, Ask)
+    assert "los 15?" in outcome.question  # sin inventar la moneda
+
+
+async def test_con_varios_movimientos_pregunta_por_los_que_faltan() -> None:
+    svc, store = service(
+        tx(amount=15, currency="USD", description="almuerzo"),
+        tx(amount=3, currency="USD", description=None),
+        tx(amount=8, currency="USD", description="gasto"),
+    )
+    outcome = await svc.register_text(USER, "almuerzo 15, 3 y 8 dólares")
+    assert isinstance(outcome, Ask)
+    assert "(3,00 USD, 8,00 USD)" in outcome.question
+    assert store.batches == []
+
+
+async def test_la_respuesta_con_el_concepto_completa_el_mensaje() -> None:
+    store = FakeTransactionStore()
+    first = {"intent": "log_transactions", "confidence": 0.9}
+    without = first | {"transactions": [tx(amount=15, currency="USD", description=None)]}
+    complete = first | {"transactions": [tx(amount=15, currency="USD", description="mercado")]}
+    extractor = FakeExtractor(
+        Extraction.model_validate(without), Extraction.model_validate(complete)
+    )
+    svc = build(store, extractor, rate_service(*RATES))
+    question = await svc.register_text(USER, "gasté 15 dólares")
+    assert isinstance(question, Ask)
+    saved = await svc.register_text(USER, "el mercado")
+    assert isinstance(saved, Saved)
+    assert extractor.calls[1][1] == ("gasté 15 dólares", question.question)
+    assert saved.transactions[0].description == "mercado"
+    assert store.batches[0][0].raw_text == "gasté 15 dólares / el mercado"

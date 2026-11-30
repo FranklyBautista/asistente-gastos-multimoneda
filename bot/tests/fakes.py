@@ -19,7 +19,7 @@ from gastos.domain.correction import (
     StoredTransaction,
 )
 from gastos.domain.currency import Currency, QuotedCurrency, RateSource, VesRateSource
-from gastos.domain.debt import Debt, DebtDirection, NewDebt
+from gastos.domain.debt import Debt, DebtDirection, NewDebt, PaidAmount
 from gastos.domain.exchange import NewExchange, SavedExchange
 from gastos.domain.reports import AccountBalance, CategoryTotal, CurrencyTotal, TransactionRow
 from gastos.domain.transaction import NewTransaction, SavedTransaction, TransactionKind
@@ -478,6 +478,8 @@ class FakeDebtStore:
         self.cancelled: set[UUID] = set()
         # id del pago → (deuda, monto, movimiento, borrado)
         self.payments: dict[UUID, tuple[UUID, Decimal, NewTransaction | None, bool]] = {}
+        # id del pago → lo entregado en otra moneda (None = en la de la deuda)
+        self.paid: dict[UUID, PaidAmount | None] = {}
 
     def _current(self, debt: Debt) -> Debt:
         paid = sum(
@@ -536,13 +538,22 @@ class FakeDebtStore:
         amount: Decimal,
         movement: NewTransaction | None,
         raw_text: str,
+        paid: PaidAmount | None = None,
     ) -> tuple[UUID, SavedTransaction | None, Debt]:
         from gastos.domain.errors import DebtChanged
 
         current = await self.get(user_id, debt.id)
         if current is None or amount > current.remaining:
             raise DebtChanged("cambió")
+        # Como debt_payments_movement_check: el movimiento mueve lo entregado.
+        moved = paid or PaidAmount(amount, debt.currency)
+        if movement is not None and (movement.amount, movement.currency) != (
+            moved.amount,
+            moved.currency,
+        ):
+            raise DebtChanged("payment_movement_mismatch")
         payment_id = uuid4()
+        self.paid[payment_id] = paid
         self.payments[payment_id] = (debt.id, amount, movement, False)
         saved = None
         if movement is not None:

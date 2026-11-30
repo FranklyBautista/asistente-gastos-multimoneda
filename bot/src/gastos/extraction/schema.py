@@ -34,7 +34,11 @@ class ParsedTransaction(LLMOutput):
     )
     currency_confidence: float = Field(ge=0, le=1)
     category: str | None = Field(default=None, description="Nombre de una categoría de la lista")
-    description: str = Field(description="Qué fue, en pocas palabras y en minúsculas")
+    description: str | None = Field(
+        default=None,
+        description="Concepto en minúsculas: qué fue el gasto o de dónde vino el ingreso; "
+        "null si el mensaje no lo dice",
+    )
     account_hint: str | None = Field(
         default=None, description='Cuenta mencionada: "banesco", "binance", "efectivo"'
     )
@@ -138,18 +142,35 @@ class ParsedDebt(LLMOutput):
 
 
 class ParsedDebtPayment(LLMOutput):
-    """Un pago de una deuda: "le pagué 10 a Miguel" o "Luisa me pagó"."""
+    """Un pago de una deuda: "le pagué 10 a Miguel" o "Luisa me pagó".
+
+    Puede ser con otra moneda: "abonados 20 usdt a la deuda de miguel, equivalente a 20 usd"
+    -> amount 20 USDT (lo entregado) y debt_amount 20 USD (lo que baja la deuda).
+    """
 
     direction: DebtDirection = Field(
         description="i_owe si el usuario pagó lo que debía; owed_to_me si le pagaron a él"
     )
     counterparty: str = Field(description="La otra persona, tal como la escribió")
     amount: float | None = Field(
-        default=None, gt=0, description="null si no dice el monto (paga todo lo pendiente)"
+        default=None,
+        gt=0,
+        description="Lo que entregó; null si no dice el monto (paga todo lo pendiente)",
     )
-    currency: Currency | None = Field(default=None, description="Solo si la dice")
+    currency: Currency | None = Field(
+        default=None, description="Moneda de lo que entregó, solo si la dice"
+    )
     account_hint: str | None = Field(
         default=None, description="Cuenta de donde salió o a donde entró el dinero, si la dice"
+    )
+    debt_amount: float | None = Field(
+        default=None,
+        gt=0,
+        description='Equivalencia en la moneda de la deuda ("equivalente a 20 usd" -> 20); '
+        "null si no la dice",
+    )
+    debt_currency: Currency | None = Field(
+        default=None, description="Moneda de esa equivalencia, solo si la dice"
     )
 
 
@@ -209,4 +230,6 @@ class Extraction(LLMOutput):
         for part in (self.correction, self.debt, self.debt_payment, self.budget):
             if part is not None:
                 found.append(part.amount)
+        if self.debt_payment is not None:
+            found.append(self.debt_payment.debt_amount)
         return [a for a in found if a is not None]

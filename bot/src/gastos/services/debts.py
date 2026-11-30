@@ -3,6 +3,12 @@
 Pagar una deuda puede pedir hasta dos elecciones con botones: cuál deuda (si hay varias de esa
 persona) y de qué cuenta salió o a cuál entró el dinero (o «Sin movimiento»). Mientras tanto,
 el pago vive en memoria con un token de un solo uso, como la moneda dudosa de la Fase 4.
+
+Una deuda se puede pagar con otra moneda (ADR 0019): «abonados 20 USDT a la deuda de Miguel,
+equivalente a 20 USD». La deuda baja lo equivalente, en su moneda, y el gasto o ingreso sale
+de una cuenta de la moneda entregada. La equivalencia la dice el usuario; si falta, se
+pregunta (con la cuenta a la tasa de hoy como referencia), porque lo acordado con la otra
+persona no tiene por qué ser la tasa del bot.
 """
 
 import secrets
@@ -23,11 +29,13 @@ from gastos.domain.debt import (
     DebtDirection,
     DebtDraft,
     NewDebt,
+    PaidAmount,
     PaymentDraft,
     matching_debts,
     same_person,
 )
-from gastos.domain.money import format_money
+from gastos.domain.errors import RateUnavailable
+from gastos.domain.money import SYMBOLS, format_money
 from gastos.domain.transaction import NewTransaction, SavedTransaction
 from gastos.domain.user import User
 from gastos.services.outcomes import Ask
@@ -56,6 +64,7 @@ class DebtStore(Protocol):
         amount: Decimal,
         movement: NewTransaction | None,
         raw_text: str,
+        paid: PaidAmount | None = None,
     ) -> tuple[UUID, SavedTransaction | None, Debt]: ...
     async def cancel(self, user_id: UUID, debt_id: UUID) -> int: ...
     async def undo_payment(self, user_id: UUID, payment_id: UUID) -> int: ...
@@ -110,16 +119,18 @@ class ChooseDebt:
 class ChooseAccount:
     token: str
     debt: Debt
-    amount: Decimal
-    accounts: list[Account]
+    amount: Decimal  # lo que baja la deuda, en su moneda
+    accounts: list[Account]  # las de la moneda entregada
+    paid: PaidAmount | None = None  # lo entregado, si fue en otra moneda
 
 
 @dataclass(frozen=True, slots=True)
 class PaymentSaved:
     payment_id: UUID
-    amount: Decimal
+    amount: Decimal  # lo que bajó la deuda, en su moneda
     debt: Debt  # cómo quedó después del pago
     movement: SavedTransaction | None  # None = sin movimiento de dinero
+    paid: PaidAmount | None = None  # lo entregado, si fue en otra moneda
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,6 +166,7 @@ class _PendingPayment:
     candidates: list[Debt] = field(default_factory=list[Debt])
     debt: Debt | None = None
     amount: Decimal | None = None
+    paid: PaidAmount | None = None
     accounts: list[Account] = field(default_factory=list[Account])
 
 
@@ -250,10 +262,15 @@ class DebtService:
         matches = matching_debts(open_debts, payment)
         if not matches:
             return NoMatchingDebt(payment, open_debts)
-        if payment.amount is not None:
-            fits = [d for d in matches if d.remaining >= payment.amount]
+        # Todas las candidatas están en otra moneda o ninguna (ver matching_debts).
+        other_currency = payment.in_other_currency(matches[0])
+        if other_currency and (payment.amount is None or payment.debt_amount is None):
+            return Ask(await self._equivalence_question(user, payment, matches))
+        wanted = payment.debt_amount if other_currency else payment.amount
+        if wanted is not None:
+            fits = [d for d in matches if d.remaining >= wanted]
             if not fits:
-                return Ask(_exceeds_question(payment, matches))
+                return Ask(_exceeds_question(matches))
             matches = fits
         pending = _PendingPayment(user.id, payment, raw_text, self._clock() + PENDING_TTL)
         if len(matches) > 1:
@@ -279,39 +296,55 @@ class DebtService:
             return None
         self._payments.drop(token)
         account = None if index is None else pending.accounts[index]
-        return await self._pay(user, pending.debt, pending.amount, account, pending.raw_text)
+        return await self._pay(
+            user, pending.debt, pending.amount, pending.paid, account, pending.raw_text
+        )
 
     async def _with_debt(self, user: User, pending: _PendingPayment, debt: Debt) -> DebtOutcome:
         """Ya se sabe qué deuda paga: decide el monto y pregunta (o deduce) la cuenta."""
-        amount = debt.remaining if pending.payment.amount is None else pending.payment.amount
+        payment = pending.payment
+        paid = None
+        if payment.in_other_currency(debt):
+            # settle() ya preguntó si faltaba lo entregado o su equivalencia.
+            if payment.amount is None or payment.currency is None or payment.debt_amount is None:
+                raise ValueError("pago con otra moneda sin monto o sin equivalencia")
+            amount = payment.debt_amount
+            paid = PaidAmount(payment.amount, payment.currency)
+        else:
+            amount = debt.remaining if payment.amount is None else payment.amount
         if amount > debt.remaining:
-            return Ask(_exceeds_question(pending.payment, [debt]))
-        accounts = [
-            a for a in await self._accounts.accounts(user.id) if a.currency == debt.currency
-        ]
-        hinted = _hinted_account(accounts, debt.currency, pending.payment.account_hint)
+            return Ask(_exceeds_question([debt]))
+        currency = paid.currency if paid else debt.currency
+        accounts = [a for a in await self._accounts.accounts(user.id) if a.currency == currency]
+        hinted = _hinted_account(accounts, currency, payment.account_hint)
         if hinted is not None:
-            return await self._pay(user, debt, amount, hinted, pending.raw_text)
-        pending.debt, pending.amount, pending.accounts = debt, amount, accounts
+            return await self._pay(user, debt, amount, paid, hinted, pending.raw_text)
+        pending.debt, pending.amount, pending.paid = debt, amount, paid
+        pending.accounts = accounts
         pending.expires_at = self._clock() + PENDING_TTL
-        return ChooseAccount(self._payments.put(pending), debt, amount, accounts)
+        return ChooseAccount(self._payments.put(pending), debt, amount, accounts, paid)
 
     async def _pay(
         self,
         user: User,
         debt: Debt,
         amount: Decimal,
+        paid: PaidAmount | None,
         account: Account | None,
         raw_text: str,
     ) -> PaymentSaved:
+        """`amount` baja la deuda; el movimiento mueve lo entregado (`paid` o ese mismo)."""
         movement = None
         if account is not None:
-            movement = await self._movement(user, debt, amount, account, raw_text)
-        payment_id, saved, after = await self._store.pay(user.id, debt, amount, movement, raw_text)
-        return PaymentSaved(payment_id, amount, after, saved)
+            moved = paid or PaidAmount(amount, debt.currency)
+            movement = await self._movement(user, debt, moved, account, raw_text)
+        payment_id, saved, after = await self._store.pay(
+            user.id, debt, amount, movement, raw_text, paid
+        )
+        return PaymentSaved(payment_id, amount, after, saved, paid)
 
     async def _movement(
-        self, user: User, debt: Debt, amount: Decimal, account: Account, raw_text: str
+        self, user: User, debt: Debt, moved: PaidAmount, account: Account, raw_text: str
     ) -> NewTransaction:
         kind = PAYMENT_KIND[debt.direction]
         name = PAYMENT_CATEGORY[debt.direction]
@@ -320,15 +353,15 @@ class DebtService:
         if category is None:
             raise LookupError(f"no existe la categoría {name!r} (migración debt_categories)")
         current = (
-            None if debt.currency == "USD" else await self._rates.for_user(user, debt.currency)
+            None if moved.currency == "USD" else await self._rates.for_user(user, moved.currency)
         )
         return NewTransaction(
             account=account,
             kind=kind,
-            amount=amount,
+            amount=moved.amount,
             category=category,
             description=f"deuda con {debt.counterparty}"[:200],
-            snapshot=to_usd(amount, debt.currency, current.rate if current else None),
+            snapshot=to_usd(moved.amount, moved.currency, current.rate if current else None),
             occurred_at=None,
             raw_text=raw_text,
             parse_confidence=1.0,
@@ -336,6 +369,58 @@ class DebtService:
 
     async def undo_payment(self, user: User, payment_id: UUID) -> int:
         return await self._store.undo_payment(user.id, payment_id)
+
+    async def _equivalence_question(
+        self, user: User, payment: PaymentDraft, debts: Sequence[Debt]
+    ) -> str:
+        """Paga con otra moneda y falta lo entregado o a cuánto equivale en la deuda.
+
+        La respuesta se junta con el mensaje anterior (como toda pregunta del bot), así que el
+        texto nombra lo pendiente para que el LLM pueda completar la equivalencia.
+        """
+        name = debts[0].counterparty
+        pending = _pending_list(debts)
+        currencies = {d.currency for d in debts}
+        target = SYMBOLS[debts[0].currency] if len(currencies) == 1 else "su moneda"
+        if payment.amount is None or payment.currency is None:
+            paid_in = SYMBOLS[payment.currency] if payment.currency else ""
+            who = (
+                f"¿Cuántos {paid_in} le pagaste a {name}"
+                if payment.direction == "i_owe"
+                else f"¿Cuántos {paid_in} te pagó {name}"
+            )
+            return f"Con {name} tienes pendiente {pending}. {who} y a cuánto equivale en {target}?"
+        given = format_money(payment.amount, payment.currency)
+        if len(currencies) > 1:
+            return (
+                f"Con {name} tienes pendiente {pending}. "
+                f"¿A cuánto equivalen los {given} y en cuál de esas deudas?"
+            )
+        debt_currency = debts[0].currency
+        question = (
+            f"La deuda con {name} está en {target} (pendiente {pending}). "
+            f"¿A cuánto equivalen los {given}?"
+        )
+        estimate = await self._convert(user, payment.amount, payment.currency, debt_currency)
+        if estimate is not None:
+            question += f" A la tasa de hoy serían unos {format_money(estimate, debt_currency)}."
+        return question
+
+    async def _convert(
+        self, user: User, amount: Decimal, source: Currency, target: Currency
+    ) -> Decimal | None:
+        """`amount` de `source` en `target` con las tasas del usuario; None si falta una."""
+        try:
+            usd = await self._usd_per_unit(user, source)
+            per_unit = await self._usd_per_unit(user, target)
+        except RateUnavailable:
+            return None
+        return (amount * usd / per_unit).quantize(Decimal("0.01"))
+
+    async def _usd_per_unit(self, user: User, currency: Currency) -> Decimal:
+        if currency == "USD":
+            return Decimal(1)
+        return (await self._rates.for_user(user, currency)).rate.usd_per_unit
 
     # ---- Consultar ----
 
@@ -368,7 +453,13 @@ def _hinted_account(
     return found if needle in name or name in needle else None
 
 
-def _exceeds_question(payment: PaymentDraft, debts: Sequence[Debt]) -> str:
+def _pending_list(debts: Sequence[Debt]) -> str:
+    """ "100,00 USD" o "100,00 USD y 5.000,00 Bs": lo que resta de cada deuda."""
+    amounts = [format_money(d.remaining, d.currency) for d in debts]
+    return amounts[0] if len(amounts) == 1 else f"{', '.join(amounts[:-1])} y {amounts[-1]}"
+
+
+def _exceeds_question(debts: Sequence[Debt]) -> str:
     """El pago es mayor que lo pendiente: se dice cuánto falta y se pregunta el monto."""
     if len(debts) == 1:
         d = debts[0]

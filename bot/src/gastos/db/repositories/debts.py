@@ -15,7 +15,7 @@ from psycopg_pool import AsyncConnectionPool
 
 from gastos.db.repositories.transactions import insert_transaction
 from gastos.domain.currency import Currency
-from gastos.domain.debt import Debt, DebtDirection, DebtStatus, NewDebt
+from gastos.domain.debt import Debt, DebtDirection, DebtStatus, NewDebt, PaidAmount
 from gastos.domain.errors import DebtChanged
 from gastos.domain.transaction import NewTransaction, SavedTransaction
 
@@ -114,11 +114,13 @@ class DebtRepository:
         amount: Decimal,
         movement: NewTransaction | None,
         raw_text: str,
+        paid: PaidAmount | None = None,
     ) -> tuple[UUID, SavedTransaction | None, Debt]:
         """Guarda el pago y, si movió dinero, su gasto o ingreso, en una sola transacción SQL.
 
-        Lanza DebtChanged si la deuda se anuló o ya no admite ese monto (otro pago llegó
-        antes); en ese caso no queda nada guardado.
+        `amount` es lo que baja la deuda, en su moneda; `paid`, lo entregado si fue en otra
+        moneda (ADR 0019). Lanza DebtChanged si la deuda se anuló o ya no admite ese monto
+        (otro pago llegó antes); en ese caso no queda nada guardado.
         """
         try:
             async with self._pool.connection() as conn, conn.transaction():
@@ -127,12 +129,15 @@ class DebtRepository:
                 )
                 cur = await conn.execute(
                     "insert into debt_payments (user_id, debt_id, currency, amount, "
-                    "transaction_id, raw_text) values (%s, %s, %s, %s, %s, %s) returning id",
+                    "paid_currency, paid_amount, transaction_id, raw_text) "
+                    "values (%s, %s, %s, %s, %s, %s, %s, %s) returning id",
                     (
                         user_id,
                         debt.id,
                         debt.currency,
                         amount,
+                        paid.currency if paid else None,
+                        paid.amount if paid else None,
                         saved.id if saved else None,
                         raw_text,
                     ),
