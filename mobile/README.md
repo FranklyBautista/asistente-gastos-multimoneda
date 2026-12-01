@@ -10,7 +10,7 @@ El panel web en el bolsillo: saldos y consolidado en USD, movimientos, cambios e
 | ------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
 | Login, registro (el correo de confirmación abre la app) y vinculación con el código de `/vincular`     |                                          |
 | Sesión en el llavero del teléfono (`expo-secure-store`, en trozos)                                     |                                          |
-| Inicio: consolidado en USD, mes en curso y saldos por cuenta                                           |                                          |
+| Inicio: consolidado en USD, mes en curso y saldos por cuenta · sin conexión (cifrado en el llavero)    |                                          |
 | Movimientos paginados con filtros de moneda, tipo, categoría y fecha · edición (no los pagos de deuda) |                                          |
 | Historial de cambios y deudas (liquidadas tachadas)                                                    | Fuente Plus Jakarta Sans y pulido visual |
 | Gráficas: categoría, semanas y bolívar (Victory Native 42 + Skia)                                      |

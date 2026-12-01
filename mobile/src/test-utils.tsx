@@ -10,10 +10,14 @@ import { Text } from "react-native";
 import type { LinkedUser } from "@/lib/queries";
 
 /** Un QueryClient por prueba, sin reintentos, para que los errores se vean de inmediato. */
-export async function renderScreen(ui: ReactElement) {
-  const client = new QueryClient({
+export function testQueryClient() {
+  return new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
   });
+}
+
+/** Se le puede pasar un `client` con datos ya cargados (por ejemplo, lo restaurado del llavero). */
+export async function renderScreen(ui: ReactElement, client = testQueryClient()) {
   const result = await render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
   return { ...result, client };
 }
@@ -28,6 +32,30 @@ export function fakeLinkedUser(overrides: Partial<LinkedUser> = {}): LinkedUser 
     contextReplies: true,
     createdAt: "2026-10-05T15:00:00Z",
     ...overrides,
+  };
+}
+
+/** Llavero falso en memoria que valida las claves y el tamaño como expo-secure-store. */
+export function fakeKeychain() {
+  const items = new Map<string, string>();
+  const check = (key: string) => {
+    if (!/^[\w.-]+$/.test(key)) throw new Error(`Clave inválida: ${key}`);
+  };
+  return {
+    items,
+    async getItemAsync(key: string) {
+      check(key);
+      return items.get(key) ?? null;
+    },
+    async setItemAsync(key: string, value: string) {
+      check(key);
+      if (value.length > 2048) throw new Error("Valor demasiado grande para el llavero");
+      items.set(key, value);
+    },
+    async deleteItemAsync(key: string) {
+      check(key);
+      items.delete(key);
+    },
   };
 }
 

@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "@tanstack/react-query";
 import { StyleSheet, Text, View } from "react-native";
 
@@ -8,6 +9,7 @@ import { ErrorState, LinkBanner, Loading, Screen, styles } from "@/components/ui
 import { formatMonth, formatUsd, localToday, RATE_SOURCE_LABELS } from "@/lib/format";
 import { daysLeftInMonth, runway } from "@/lib/habits";
 import { useLinkedUser } from "@/lib/hooks";
+import { formatAge } from "@/lib/inicio-cache";
 import {
   type Balance,
   type BudgetRow,
@@ -39,22 +41,31 @@ export default function HomeScreen() {
     if (linked) for (const q of queries) void q.refetch();
   }
 
+  // Lo guardado en el llavero (inicio-cache.ts) se sigue mostrando aunque la red falle: el
+  // error solo tapa la pantalla cuando no hay nada que mostrar.
+  const outdated = [user, ...queries].filter((q) => q.isRefetchError);
+
   let body;
   if (user.isPending) body = <Loading />;
-  else if (user.isError) body = <ErrorState onRetry={refresh} />;
+  else if (user.data === undefined) body = <ErrorState onRetry={refresh} />;
   else if (!user.data) body = <LinkBanner />;
   else if (balances.isPending) body = <Loading />;
-  else if (balances.isError) body = <ErrorState onRetry={refresh} />;
+  else if (!balances.data) body = <ErrorState onRetry={refresh} />;
   else {
     body = (
-      <Overview
-        balances={balances.data}
-        month={month.data}
-        vesSource={user.data.vesRateSource}
-        pace={pace.data}
-        budgets={budgets.data}
-        today={today}
-      />
+      <>
+        {outdated.length > 0 ? (
+          <OfflineNotice updatedAt={Math.min(...outdated.map((q) => q.dataUpdatedAt))} />
+        ) : null}
+        <Overview
+          balances={balances.data}
+          month={month.data}
+          vesSource={user.data.vesRateSource}
+          pace={pace.data}
+          budgets={budgets.data}
+          today={today}
+        />
+      </>
     );
   }
 
@@ -147,6 +158,22 @@ function Overview({
   );
 }
 
+/** Aviso discreto cuando la red falló y lo que se ve es lo guardado; con datos frescos no sale. */
+function OfflineNotice({ updatedAt }: { updatedAt: number }) {
+  const age = formatAge(updatedAt);
+  return (
+    <View
+      style={stat.offline}
+      accessible
+      accessibilityRole="alert"
+      accessibilityLabel={`Sin conexión. Se muestran los datos guardados de hace ${age}.`}
+    >
+      <Ionicons name="cloud-offline-outline" size={16} color={colors.warn} />
+      <Text style={stat.offlineText}>Sin conexión · datos de hace {age}</Text>
+    </View>
+  );
+}
+
 function MonthStat({ label, value, color }: { label: string; value: string; color: string }) {
   return (
     <View style={stat.box}>
@@ -167,4 +194,6 @@ const stat = StyleSheet.create({
     gap: 2,
   },
   alert: { color: colors.warn, fontSize: 13, fontWeight: "700" },
+  offline: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  offlineText: { color: colors.warn, fontSize: 13, fontWeight: "600" },
 });
