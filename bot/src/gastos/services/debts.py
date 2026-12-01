@@ -35,7 +35,7 @@ from gastos.domain.debt import (
     same_person,
 )
 from gastos.domain.errors import RateUnavailable
-from gastos.domain.money import SYMBOLS, format_money
+from gastos.domain.money import SYMBOLS, format_money, format_number
 from gastos.domain.transaction import NewTransaction, SavedTransaction
 from gastos.domain.user import User
 from gastos.services.outcomes import Ask
@@ -264,7 +264,7 @@ class DebtService:
             return NoMatchingDebt(payment, open_debts)
         # Todas las candidatas están en otra moneda o ninguna (ver matching_debts).
         other_currency = payment.in_other_currency(matches[0])
-        if other_currency and (payment.amount is None or payment.debt_amount is None):
+        if _needs_equivalence(payment, matches, other_currency=other_currency):
             return Ask(await self._equivalence_question(user, payment, matches))
         wanted = payment.debt_amount if other_currency else payment.amount
         if wanted is not None:
@@ -382,14 +382,19 @@ class DebtService:
         pending = _pending_list(debts)
         currencies = {d.currency for d in debts}
         target = SYMBOLS[debts[0].currency] if len(currencies) == 1 else "su moneda"
-        if payment.amount is None or payment.currency is None:
-            paid_in = SYMBOLS[payment.currency] if payment.currency else ""
-            who = (
-                f"¿Cuántos {paid_in} le pagaste a {name}"
-                if payment.direction == "i_owe"
-                else f"¿Cuántos {paid_in} te pagó {name}"
-            )
-            return f"Con {name} tienes pendiente {pending}. {who} y a cuánto equivale en {target}?"
+        to_whom = f"le pagaste a {name}" if payment.direction == "i_owe" else f"te pagó {name}"
+        if payment.currency is None:
+            # Dijo la equivalencia pero no lo que entregó: sin la moneda no hay movimiento.
+            if payment.amount is None:
+                ask = f"¿Cuánto y en qué moneda {to_whom}"
+            else:
+                decimals = 0 if payment.amount == payment.amount.to_integral_value() else 2
+                given = format_number(payment.amount, decimals)
+                ask = f"¿En qué moneda fueron los {given} que {to_whom}"
+            return f"Con {name} tienes pendiente {pending}. {ask}, y a cuánto equivale en {target}?"
+        if payment.amount is None:
+            ask = f"¿Cuántos {SYMBOLS[payment.currency]} {to_whom}"
+            return f"Con {name} tienes pendiente {pending}. {ask} y a cuánto equivale en {target}?"
         given = format_money(payment.amount, payment.currency)
         if len(currencies) > 1:
             return (
@@ -451,6 +456,23 @@ def _hinted_account(
         return None
     needle, name = hint.strip().casefold(), found.name.casefold()
     return found if needle in name or name in needle else None
+
+
+def _needs_equivalence(
+    payment: PaymentDraft, debts: Sequence[Debt], *, other_currency: bool
+) -> bool:
+    """Falta algo para saber cuánto baja la deuda y qué movimiento anotar.
+
+    Con una equivalencia dicha nunca se cae en «paga todo»: si falta la moneda entregada,
+    o la de la equivalencia cuando las deudas están en varias, se pregunta.
+    """
+    if payment.debt_amount is not None and payment.currency is None:
+        return True
+    if not other_currency:
+        return False
+    if payment.amount is None or payment.debt_amount is None:
+        return True
+    return payment.debt_currency is None and len({d.currency for d in debts}) > 1
 
 
 def _pending_list(debts: Sequence[Debt]) -> str:
