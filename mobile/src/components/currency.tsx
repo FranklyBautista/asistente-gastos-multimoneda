@@ -1,5 +1,6 @@
-import { Text, View, type ViewStyle } from "react-native";
+import { View, type ViewStyle } from "react-native";
 
+import { Text } from "@/components/text";
 import { styles } from "@/components/ui";
 import { CURRENCY_LABELS, type Currency, formatAmount, formatUsd } from "@/lib/format";
 import type { Balance } from "@/lib/queries";

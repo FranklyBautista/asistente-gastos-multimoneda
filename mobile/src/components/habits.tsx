@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { Card, styles } from "@/components/ui";
 import { formatAmount, formatUsd } from "@/lib/format";
 import { budgetState, type BudgetState, daysText, type Runway, usedPct } from "@/lib/habits";

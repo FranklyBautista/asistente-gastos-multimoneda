@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
-import { Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -13,9 +13,10 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { CURRENCY_ACCENT, CurrencyIcon } from "@/components/currency";
+import { Text } from "@/components/text";
 import { CURRENCIES, CURRENCY_LABELS, type Currency, formatUsd } from "@/lib/format";
 import type { Balance } from "@/lib/queries";
-import { colors } from "@/theme";
+import { colors, fitInShape } from "@/theme";
 
 /** Saldo de todas las cuentas de una moneda (igual que la web). */
 export type CurrencyGroup = {
@@ -200,16 +201,20 @@ export function BalanceOrbit({ groups, totalUsd }: { groups: CurrencyGroup[]; to
           },
         ]}
       >
-        <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "600" }}>Saldo total</Text>
+        {/* El círculo no crece con la letra del teléfono: cada línea crece hasta un tope y se encoge si no cabe. */}
+        <Text style={{ color: colors.muted, fontSize: 13, fontWeight: "600" }} {...fitInShape}>
+          Saldo total
+        </Text>
         <Text
           style={{ color: colors.foreground, fontSize: size * 0.085, fontWeight: "800" }}
-          numberOfLines={1}
-          adjustsFontSizeToFit
+          {...fitInShape}
           testID="total-usd"
         >
           {formatUsd(totalUsd)}
         </Text>
-        <Text style={{ color: colors.faint, fontSize: 12, marginTop: 2 }}>consolidado en USD</Text>
+        <Text style={{ color: colors.faint, fontSize: 12, marginTop: 2 }} {...fitInShape}>
+          consolidado en USD
+        </Text>
       </View>
 
       {/* Una burbuja por moneda, girando alrededor del centro. */}

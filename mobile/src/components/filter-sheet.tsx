@@ -1,6 +1,7 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Text } from "@/components/text";
 import { Button, Chip, styles } from "@/components/ui";
 import { type TxFilters, PERIODS, withKind } from "@/lib/filters";
 import { KIND_LABELS, type Kind } from "@/lib/format";

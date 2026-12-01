@@ -1,8 +1,9 @@
 import * as Linking from "expo-linking";
 import { Link } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { Button, Field, Screen, styles } from "@/components/ui";
 import { AUTH_CALLBACK_PATH } from "@/lib/auth-callback";
 import { authErrorMessage } from "@/lib/auth-errors";

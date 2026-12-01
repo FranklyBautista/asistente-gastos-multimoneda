@@ -1,12 +1,13 @@
-import { matchFont } from "@shopify/react-native-skia";
+import { matchFont, useFont } from "@shopify/react-native-skia";
 import { useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { Bar, CartesianChart, Line } from "victory-native";
 
+import { Text } from "@/components/text";
 import { styles } from "@/components/ui";
 import { compactUsd, shortDay } from "@/lib/charts";
 import { formatRate, formatUsd } from "@/lib/format";
-import { colors } from "@/theme";
+import { colors, fontFiles } from "@/theme";
 
 /**
  * Gráficas de una sola serie, como la web (web/src/components/charts.tsx): un solo color
@@ -18,11 +19,17 @@ const MARK = colors.accent;
 const GRID = colors.line;
 const INK = colors.muted;
 
-// Fuente del sistema para los ejes: no hace falta empaquetar un .ttf.
-const font = matchFont({
+// Skia no ve las fuentes de expo-font: carga su propio .ttf (Plus Jakarta Sans 500) y, mientras
+// llega, dibuja los ejes con la del sistema.
+const systemFont = matchFont({
   fontFamily: Platform.select({ ios: "Helvetica", default: "sans-serif" }),
   fontSize: 11,
 });
+const AXIS_FILE = fontFiles.find((f) => f.weight === 500)!.path;
+
+function useAxisFont() {
+  return useFont(AXIS_FILE, 11) ?? systemFont;
+}
 
 const hidden = {
   accessibilityElementsHidden: true,
@@ -100,6 +107,7 @@ export function IncomeVsExpenses({
 
 export function WeeklyChart({ data }: { data: { weekStart: string; expensesUsd: number }[] }) {
   const points = data.map((w, i) => ({ i, usd: w.expensesUsd }));
+  const font = useAxisFont();
   return (
     <View style={{ height: 220 }} {...hidden}>
       <CartesianChart
@@ -134,6 +142,7 @@ export function WeeklyChart({ data }: { data: { weekStart: string; expensesUsd: 
 
 export function BolivarChart({ data }: { data: { day: string; bsPerUsd: number }[] }) {
   const points = data.map((d, i) => ({ i, bs: d.bsPerUsd }));
+  const font = useAxisFont();
   return (
     <View style={{ height: 220 }} {...hidden}>
       <CartesianChart

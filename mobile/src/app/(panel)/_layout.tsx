@@ -3,9 +3,10 @@ import { Redirect, Tabs } from "expo-router";
 import type { ComponentProps } from "react";
 import type { ColorValue } from "react-native";
 
+import { Text } from "@/components/text";
 import { Loading } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { colors } from "@/theme";
+import { colors, fitInShape } from "@/theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -17,6 +18,15 @@ function icon(name: IconName) {
     );
   }
   return TabIcon;
+}
+
+/** Cinco pestañas en el ancho del teléfono: la etiqueta crece con tope y se encoge antes que cortarse. */
+function TabLabel({ color, children }: { color: ColorValue; children: string }) {
+  return (
+    <Text style={{ color, fontSize: 11, fontWeight: "600" }} {...fitInShape}>
+      {children}
+    </Text>
+  );
 }
 
 /** Las cinco secciones del panel; sin sesión, al login. */
@@ -31,6 +41,7 @@ export default function PanelLayout() {
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: { backgroundColor: "#181a20", borderTopColor: colors.line },
+        tabBarLabel: TabLabel,
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Inicio", tabBarIcon: icon("wallet-outline") }} />

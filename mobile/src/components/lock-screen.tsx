@@ -1,7 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { type ReactNode, useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { Button, styles } from "@/components/ui";
 import { useAppLock } from "@/lib/app-lock-provider";
 import { supabase } from "@/lib/supabase";

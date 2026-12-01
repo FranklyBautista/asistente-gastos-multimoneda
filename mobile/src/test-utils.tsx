@@ -5,8 +5,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react-native";
 import { createElement, type ReactElement, type ReactNode } from "react";
-import { Text } from "react-native";
 
+import { Text } from "@/components/text";
 import type { LinkedUser } from "@/lib/queries";
 
 /** Un QueryClient por prueba, sin reintentos, para que los errores se vean de inmediato. */

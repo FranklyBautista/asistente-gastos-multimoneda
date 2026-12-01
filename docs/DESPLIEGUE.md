@@ -133,8 +133,9 @@ Todas las tablas tienen RLS activo: `anon` no tiene acceso a nada y `authenticat
    | Site URL | `https://<dominio-de-vercel>` |
    | Redirect URLs | `https://<dominio-de-vercel>/auth/callback` (conserva las de `localhost`) |
 
-5. En Railway, pon `WEB_URL=https://<dominio-de-vercel>`, sin barra final. Esto redespliega el bot y `/vincular` empieza a mostrar el enlace.
-6. Comprueba el flujo completo: regístrate en `/registro`, abre el enlace del correo de confirmación, escribe `/vincular` en `@frankly_gastos_bot`, canjea el código en la web y revisa que aparezcan los saldos.
+5. En Supabase, **Authentication → Sign In / Providers → Email**, pon **Minimum password length** en `8`. `supabase db push` solo sube migraciones, así que el `minimum_password_length` de `supabase/config.toml` no llega a la nube: se configura a mano en cada proyecto. Tiene que coincidir con la validación de la web (`web/src/app/actions.ts`) y de la app (`mobile/src/app/(cuenta)/registro.tsx`); si lo cambias, cámbialo en los cuatro sitios.
+6. En Railway, pon `WEB_URL=https://<dominio-de-vercel>`, sin barra final. Esto redespliega el bot y `/vincular` empieza a mostrar el enlace.
+7. Comprueba el flujo completo: regístrate en `/registro`, abre el enlace del correo de confirmación, escribe `/vincular` en `@frankly_gastos_bot`, canjea el código en la web y revisa que aparezcan los saldos.
 
 En la nube la confirmación de correo está activa. Supabase la envía con su servidor de correo incluido, pensado para pruebas y con un límite bajo por hora; si no llega nada, revisa ese límite o configura un SMTP propio.
 
@@ -211,3 +212,4 @@ El bot avisa a [healthchecks.io](https://healthchecks.io) (plan gratuito) cada v
 | Un merge a `main` no despliega el bot | **Auto deploy** está desactivado (Settings → Source del servicio) o el cambio no toca `/bot/**` |
 | Todas las rutas de la web dan 500 («Internal Server Error») | Faltan las variables `NEXT_PUBLIC_*` en ese build; agrégalas y vuelve a desplegar |
 | El enlace del correo no vuelve a la web | Falta el dominio en **Site URL** o **Redirect URLs** de Supabase |
+| El registro falla con un error de contraseña aunque la app la aceptó | **Minimum password length** de Supabase no coincide con el mínimo de la web y la app (8) |
