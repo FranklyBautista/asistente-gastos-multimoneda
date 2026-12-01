@@ -43,6 +43,7 @@ export default function LoginScreen() {
           ) : null}
           <Field
             label="Correo"
+            testID="login-correo"
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
@@ -52,6 +53,7 @@ export default function LoginScreen() {
           />
           <Field
             label="Contraseña"
+            testID="login-contrasena"
             value={password}
             onChangeText={setPassword}
             secureTextEntry

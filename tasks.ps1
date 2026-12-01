@@ -7,7 +7,7 @@
 #>
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('help', 'setup', 'hooks', 'run', 'check', 'test', 'test-int', 'eval', 'image', 'db-up', 'db-down', 'db-reset', 'db-test', 'web-setup', 'web', 'web-check', 'e2e', 'mobile-setup', 'mobile', 'mobile-check')]
+    [ValidateSet('help', 'setup', 'hooks', 'run', 'check', 'test', 'test-int', 'eval', 'image', 'db-up', 'db-down', 'db-reset', 'db-test', 'web-setup', 'web', 'web-check', 'e2e', 'mobile-setup', 'mobile', 'mobile-check', 'mobile-e2e')]
     [string]$Task = 'help'
 )
 
@@ -30,6 +30,79 @@ function Invoke-Step {
     }
     finally {
         Pop-Location
+    }
+}
+
+# Recorrido de punta a punta de la app con Maestro en Expo Go, contra Supabase LOCAL:
+# siembra un usuario (mobile\e2e\datos.mjs), levanta Metro en el 8082 apuntando a la base
+# local, corre .maestro\recorrido.yaml, comprueba la base y borra el usuario.
+# Requiere db-up, un emulador o telefono con Expo Go (MAESTRO_DEVICE elige cual) y Maestro.
+function Invoke-MobileE2E {
+    $maestro = (Get-Command maestro -ErrorAction SilentlyContinue).Source
+    if (-not $maestro) {
+        $maestro = Join-Path $env:USERPROFILE '.maestro\maestro\bin\maestro.bat'
+        if (-not (Test-Path $maestro)) { throw 'Falta Maestro: https://docs.maestro.dev (carpeta %USERPROFILE%\.maestro)' }
+    }
+    $ErrorActionPreference = 'Continue'
+    $status = (& supabase status -o json 2>$null | Out-String) | ConvertFrom-Json
+    $ErrorActionPreference = 'Stop'
+    if (-not $status.SECRET_KEY) { throw 'Supabase local no responde: corre .\tasks.ps1 db-up' }
+    $apiPort = ([Uri]$status.API_URL).Port
+
+    # adb no suele estar en el PATH: se usa el del SDK de Android Studio.
+    $adb = (Get-Command adb -ErrorAction SilentlyContinue).Source
+    if (-not $adb) { $adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe' }
+    if (-not (Test-Path $adb)) { throw 'Falta adb (Android SDK platform-tools)' }
+
+    $device = $env:MAESTRO_DEVICE
+    if (-not $device) {
+        $device = (& $adb devices | Select-String '^(\S+)\s+device$' | Select-Object -First 1).Matches.Groups[1].Value
+    }
+    if (-not $device) { throw 'No hay emulador ni telefono conectado (adb devices)' }
+    Write-Host "> dispositivo $device" -ForegroundColor Cyan
+    # El telefono llega a Metro y a Supabase local por 127.0.0.1.
+    & $adb -s $device reverse tcp:8082 tcp:8082 | Out-Null
+    & $adb -s $device reverse "tcp:$apiPort" "tcp:$apiPort" | Out-Null
+
+    # Sin la analitica anonima ni los avisos de Maestro.
+    $env:MAESTRO_CLI_NO_ANALYTICS = '1'
+    $env:MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED = 'true'
+    $env:SUPABASE_URL = "http://127.0.0.1:$apiPort"
+    $env:SUPABASE_SECRET_KEY = $status.SECRET_KEY
+    $metro = $null
+    try {
+        Invoke-Step $Mobile 'node' @('e2e/datos.mjs', 'crear')
+        $user = Get-Content (Join-Path $Mobile 'e2e\.usuario.json') -Raw | ConvertFrom-Json
+
+        # Estas variables pisan las de mobile\.env.local (nube) solo para este Metro.
+        $env:EXPO_PUBLIC_SUPABASE_URL = "http://127.0.0.1:$apiPort"
+        $env:EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY = $status.PUBLISHABLE_KEY
+        $env:CI = '1'
+        $log = Join-Path $Mobile 'e2e\metro.log'
+        $metro = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "npx expo start --port 8082 > `"$log`" 2>&1" `
+            -WorkingDirectory $Mobile -WindowStyle Hidden -PassThru
+        $ready = $false
+        foreach ($i in 1..60) {
+            try {
+                # En PowerShell 5.1, Content es byte[] si la respuesta no viene como texto.
+                $content = (Invoke-WebRequest 'http://127.0.0.1:8082/status' -UseBasicParsing -TimeoutSec 2).Content
+                if ($content -is [byte[]]) { $content = [Text.Encoding]::UTF8.GetString($content) }
+                if ($content -match 'running') { $ready = $true; break }
+            } catch {}
+            Start-Sleep -Seconds 2
+        }
+        if (-not $ready) { throw "Metro no arranco; revisa $log" }
+
+        Invoke-Step $Mobile $maestro @('--device', $device, 'test', '.maestro/recorrido.yaml',
+            '-e', "EMAIL=$($user.email)", '-e', "PASSWORD=$($user.password)")
+        Invoke-Step $Mobile 'node' @('e2e/datos.mjs', 'verificar')
+    }
+    finally {
+        if ($metro) { & taskkill /PID $metro.Id /T /F 2>$null | Out-Null }
+        Remove-Item Env:EXPO_PUBLIC_SUPABASE_URL, Env:EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY, Env:CI -ErrorAction SilentlyContinue
+        Invoke-Step $Mobile 'node' @('e2e/datos.mjs', 'borrar')
+        Remove-Item Env:SUPABASE_URL, Env:SUPABASE_SECRET_KEY, Env:MAESTRO_CLI_NO_ANALYTICS,
+            Env:MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED -ErrorAction SilentlyContinue
     }
 }
 
@@ -87,6 +160,7 @@ switch ($Task) {
         Invoke-Step $Mobile 'npm' @('run', 'typecheck')
         Invoke-Step $Mobile 'npm' @('test')
     }
+    'mobile-e2e' { Invoke-MobileE2E }
     'check'    {
         Invoke-BotChecks
         Invoke-Step $Bot 'uv' @('run', 'pytest', 'tests/integration', '-q')
@@ -113,5 +187,6 @@ switch ($Task) {
         Write-Host '  mobile-setup instala las dependencias de la app movil (npm install)'
         Write-Host '  mobile    arranca Expo (requiere mobile\.env.local); abre la app con Expo Go o un dev build'
         Write-Host '  mobile-check lint, formato, tipos y pruebas de la app movil'
+        Write-Host '  mobile-e2e   recorrido de punta a punta con Maestro (requiere db-up, emulador con Expo Go y Maestro)'
     }
 }

@@ -136,6 +136,7 @@ function EditForm({
         <Text style={styles.label}>Monto en {CURRENCY_LABELS[currency]}</Text>
         <TextInput
           accessibilityLabel={`Monto en ${CURRENCY_LABELS[currency]}`}
+          testID="editar-monto"
           value={amountText}
           onChangeText={setAmountText}
           keyboardType="decimal-pad"

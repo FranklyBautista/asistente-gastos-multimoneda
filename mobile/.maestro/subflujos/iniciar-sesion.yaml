@@ -1,0 +1,25 @@
+# Inicia sesión con el usuario que sembró e2e/datos.mjs (EMAIL y PASSWORD los pasa mobile-e2e).
+appId: host.exp.exponent
+---
+# «Asistente de gastos» sale en el login y en el menú de desarrollo de Expo Go, que se abre
+# solo la primera vez tras borrar sus datos y tapa la pantalla: si aparece, se cierra.
+- extendedWaitUntil:
+    visible: "Asistente de gastos"
+    timeout: 120000 # el primer bundle de Metro tarda
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "Toggle performance monitor"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible: "Inicia sesión"
+    timeout: 15000
+- tapOn:
+    id: "login-correo"
+- inputText: ${EMAIL}
+- tapOn:
+    id: "login-contrasena"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Entrar"
