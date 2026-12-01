@@ -1,0 +1,76 @@
+# Recorrido de punta a punta en Expo Go contra Supabase local: login → saldos → filtros →
+# edición → Perfil → cerrar sesión. Corre con .\tasks.ps1 mobile-e2e, que siembra el usuario
+# (e2e/datos.mjs), levanta Metro y al final comprueba en la base lo que cambió.
+appId: host.exp.exponent
+name: Recorrido completo de la app
+env:
+  EXPO_URL: exp://127.0.0.1:8082?__expo_disable_fab=1&__expo_disable_onboarding=1
+---
+# Expo Go sin datos: sin sesión guardada ni caché de la app.
+- launchApp:
+    clearState: true
+- openLink: ${EXPO_URL}
+- runFlow: subflujos/iniciar-sesion.yaml
+
+# Inicio: consolidado y mes en curso con los dos movimientos sembrados (500 − 12).
+- extendedWaitUntil:
+    visible: "Saldo total"
+    timeout: 30000
+- assertVisible: "\\$488,00"
+- assertVisible: "\\$500,00"
+- assertVisible: "\\$12,00"
+
+# Movimientos: los dos, y con el filtro de tipo solo el gasto.
+- tapOn: "Movimientos"
+- extendedWaitUntil:
+    visible: "almuerzo"
+    timeout: 15000
+- assertVisible: "sueldo"
+- tapOn: "Filtros"
+- tapOn: "Gasto"
+- tapOn: "Listo"
+- assertVisible: "Filtros · 1"
+- assertVisible: "almuerzo"
+- assertNotVisible: "sueldo"
+
+# Edición: el almuerzo pasa de 12 a 15 y queda marcado como corregido.
+- tapOn: "almuerzo"
+- extendedWaitUntil:
+    visible: "Editar movimiento"
+    timeout: 15000
+- tapOn:
+    id: "editar-monto"
+- eraseText: 10
+- inputText: "15"
+- hideKeyboard
+- tapOn: "Guardar cambios"
+- extendedWaitUntil:
+    visible: "almuerzo · corregido"
+    timeout: 15000
+- assertVisible: "Gasto de 15,00 USD"
+
+# Inicio recalcula el consolidado con la edición.
+- tapOn: "Inicio"
+- extendedWaitUntil:
+    visible: "\\$485,00"
+    timeout: 15000
+
+# Perfil: la moneda por defecto cambia a Bs con update_preferences.
+- tapOn: "Perfil"
+- extendedWaitUntil:
+    visible: "Moneda por defecto: USD"
+    timeout: 15000
+- tapOn: "Moneda por defecto: USD"
+- tapOn: "Bs"
+- extendedWaitUntil:
+    visible: "Moneda por defecto: Bs"
+    timeout: 15000
+
+# Cerrar sesión vuelve al login, y el login ya no ofrece el acceso a Perfil.
+- scrollUntilVisible:
+    element: "Cerrar sesión"
+- tapOn: "Cerrar sesión"
+- extendedWaitUntil:
+    visible: "Inicia sesión"
+    timeout: 15000
+- assertNotVisible: "Perfil"

@@ -31,6 +31,20 @@ copy mobile\.env.example mobile\.env.local   # y pon la URL y la llave publicabl
 - Contra la nube, usa la URL y la llave publicable del proyecto (Project Settings → API). Nunca la llave secreta.
 - Todas las librerías nativas de la app vienen en Expo Go, así que todavía no hace falta un dev build.
 
+## Pruebas de punta a punta (Maestro)
+
+`.maestro/recorrido.yaml` recorre la app en Expo Go como una persona: login → saldos de Inicio → Movimientos con el filtro de tipo → edición de un monto → Inicio recalculado → moneda por defecto en Perfil → cerrar sesión.
+
+```powershell
+.\tasks.ps1 db-up        # la prueba usa Supabase LOCAL, nunca la nube
+.\tasks.ps1 mobile-e2e   # siembra, Metro en el 8082, Maestro, revisa la base y limpia
+```
+
+- Requiere [Maestro](https://docs.maestro.dev) (en el `PATH` o en `%USERPROFILE%\.maestro`), Java 17+ y un emulador o teléfono con Expo Go. Con varios conectados, `$env:MAESTRO_DEVICE = 'emulator-5556'` elige cuál.
+- `e2e/datos.mjs` crea un usuario vinculado con dos movimientos en USD (sin tasas, así los montos son exactos), comprueba después en la base el monto editado, su corrección y la moneda por defecto, y al final lo borra aunque la prueba falle.
+- Metro se levanta con `EXPO_PUBLIC_SUPABASE_URL` apuntando a la base local, que pisa a `.env.local` solo para esa corrida; `adb reverse` lleva el 8082 y el puerto de Supabase al teléfono.
+- Los campos que Maestro toca por id tienen `testID` (`login-correo`, `login-contrasena`, `editar-monto`).
+
 ## Copias de la web
 
 `src/lib/format.ts`, `src/lib/link-errors.ts` y `src/lib/database.types.ts` son copias exactas de los archivos de `web/src/lib/`. La prueba `parity-test.ts` falla si se separan. Cuando cambie el original (por ejemplo, al regenerar los tipos tras una migración), cópialo:

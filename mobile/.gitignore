@@ -44,3 +44,7 @@ example
 
 # Secretos locales (las EXPO_PUBLIC_* van en .env.local)
 .env
+
+# Pruebas de punta a punta (.\tasks.ps1 mobile-e2e): usuario sembrado y log de Metro
+/e2e/.usuario.json
+/e2e/metro.log
