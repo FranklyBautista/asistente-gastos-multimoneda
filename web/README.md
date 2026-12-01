@@ -43,5 +43,6 @@ Publicada en <https://asistente-gastos-multimoneda.vercel.app>. El paso a paso e
 - **Escrituras:** la web no escribe tablas.
   - Vincular es `redeem_link_code`.
   - Editar es `edit_transaction`, que valida al dueño, recalcula el snapshot en USD y guarda la corrección.
+- **Contraseña:** mínimo 8 caracteres. La web lo comprueba en `src/app/actions.ts` antes de llamar a Supabase, y Supabase lo vuelve a exigir: en local con `minimum_password_length` de `supabase/config.toml`, y en la nube con **Minimum password length** en el dashboard. Los tres valores (y el de la app móvil) tienen que coincidir.
 - **Sesión:** se valida con `getClaims()` en el servidor, nunca con `getSession()`. `src/proxy.ts` refresca la sesión y redirige; la autorización real la hace la base de datos.
 - **Caché:** nada con datos personales se cachea (`use cache`). Las lecturas llaman a `connection()` y corren en cada petición.
