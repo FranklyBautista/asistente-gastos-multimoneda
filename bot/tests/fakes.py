@@ -551,7 +551,7 @@ class FakeDebtStore:
             moved.amount,
             moved.currency,
         ):
-            raise DebtChanged("payment_movement_mismatch")
+            raise RuntimeError("payment_movement_mismatch")  # la base no lo toma por carrera
         payment_id = uuid4()
         self.paid[payment_id] = paid
         self.payments[payment_id] = (debt.id, amount, movement, False)

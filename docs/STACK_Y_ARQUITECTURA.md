@@ -78,8 +78,7 @@ asistente-gastos-multimoneda/
 │   │   │   └── metrics.py           # métricas semanales
 │   │   ├── llm/
 │   │   │   ├── base.py              # Protocol LLMClient
-│   │   │   ├── gemini.py
-│   │   │   └── groq.py
+│   │   │   └── gemini.py
 │   │   ├── extraction/
 │   │   │   ├── schema.py            # modelos Pydantic de la extracción
 │   │   │   ├── prompt.py            # prompt versionado
@@ -207,9 +206,8 @@ Todas las variables viven en `bot/.env` (ignorado por git). `bot/.env.example` s
 | `TELEGRAM_BOT_TOKEN` | Token de BotFather |
 | `ALLOWED_TELEGRAM_IDS` | Lista blanca, en formato JSON: `[123456789]` |
 | `DATABASE_URL` | Conexión a Postgres con credenciales de servicio |
-| `LLM_PROVIDER` | `gemini` o `groq` |
-| `GEMINI_API_KEY`, `GROQ_API_KEY` | Llaves de los proveedores |
-| `RATES_API_KEY` | Llave de la API de tasas de Bs, si la fuente la pide |
+| `LLM_PROVIDER` | `gemini` (el único con adaptador) |
+| `GEMINI_API_KEY` | Llave de Gemini |
 | `WEBHOOK_URL`, `WEBHOOK_SECRET` | Solo en producción |
 
 `config.py` debe fallar al arrancar si falta una variable obligatoria:
@@ -227,7 +225,6 @@ class Settings(BaseSettings):
     database_url: str
     llm_provider: str = "gemini"
     gemini_api_key: str | None = None
-    groq_api_key: str | None = None
 
 
 settings = Settings()  # lanza ValidationError si falta algo obligatorio
@@ -320,7 +317,7 @@ mkdir -p bot supabase web docs/decisions .github/workflows
 ```bash
 cd bot
 uv init --package --name gastos
-uv add aiogram fastapi uvicorn pydantic pydantic-settings "psycopg[binary,pool]" httpx apscheduler structlog google-genai groq
+uv add aiogram fastapi uvicorn pydantic pydantic-settings "psycopg[binary,pool]" httpx apscheduler structlog google-genai
 uv add --dev ruff pyright pytest pytest-asyncio import-linter
 ```
 

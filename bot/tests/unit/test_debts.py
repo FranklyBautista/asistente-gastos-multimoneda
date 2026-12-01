@@ -584,6 +584,37 @@ async def test_con_deudas_en_varias_monedas_pregunta_cual() -> None:
     assert isinstance(answered, ChooseAccount) and answered.debt.id == en_usd.id
 
 
+async def test_equivalencia_sin_lo_entregado_no_liquida_la_deuda() -> None:
+    # «miguel me abonó el equivalente a 20 dólares»: antes se tomaba como «paga todo».
+    svc, store, _ = setup(debt("Miguel", "100", "USD", "owed_to_me"))
+    p = payment(direction="owed_to_me", debt_amount=Decimal(20), debt_currency="USD")
+    outcome = await svc.settle(USER, p, "miguel me abonó el equivalente a 20 dólares")
+    assert isinstance(outcome, Ask)
+    assert "¿Cuánto y en qué moneda te pagó Miguel, y a cuánto equivale en USD?" in (
+        outcome.question
+    )
+    assert store.payments == {}
+
+
+async def test_monto_sin_moneda_con_equivalencia_pregunta_la_moneda() -> None:
+    # «luisa me pagó 3000, que son 5 dólares»: no se descuentan 3000 USD.
+    svc, store, _ = setup(debt("Luisa", "5000", "USD", "owed_to_me"))
+    p = payment("luisa", "3000", direction="owed_to_me", debt_amount=Decimal(5))
+    outcome = await svc.settle(USER, p, "luisa me pagó 3000, que son 5 dólares")
+    assert isinstance(outcome, Ask)
+    assert "¿En qué moneda fueron los 3.000 que te pagó Luisa" in outcome.question
+    assert store.payments == {}
+
+
+async def test_equivalencia_sin_su_moneda_y_deudas_en_varias_pregunta_cual() -> None:
+    # 20 sin moneda no se puede comparar a la vez con 100 USD y 5.000 Bs.
+    svc, store, _ = setup(debt(amount="100"), debt(amount="5000", currency="VES"))
+    outcome = await svc.settle(USER, usdt("20", "20"), "abonados 20 usdt a miguel, son 20")
+    assert isinstance(outcome, Ask)
+    assert "en cuál de esas deudas" in outcome.question
+    assert store.payments == {}
+
+
 async def test_la_equivalencia_no_supera_lo_pendiente() -> None:
     svc, store, _ = setup(debt(amount="10"))
     outcome = await svc.settle(USER, usdt("20", "20"), "abonados 20 usdt a miguel = 20 usd")

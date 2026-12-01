@@ -63,8 +63,6 @@ COMMANDS = [
 
 def build_llm(settings: Settings) -> GeminiClient:
     """Falla al arrancar, y no con el primer mensaje, si el LLM no está configurado."""
-    if settings.llm_provider != "gemini":
-        raise SystemExit(f"LLM_PROVIDER={settings.llm_provider} todavía no está implementado")
     if not settings.gemini_api_key:
         raise SystemExit("Falta GEMINI_API_KEY en bot/.env")
     return GeminiClient(

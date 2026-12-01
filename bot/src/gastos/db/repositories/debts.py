@@ -120,7 +120,8 @@ class DebtRepository:
 
         `amount` es lo que baja la deuda, en su moneda; `paid`, lo entregado si fue en otra
         moneda (ADR 0019). Lanza DebtChanged si la deuda se anuló o ya no admite ese monto
-        (otro pago llegó antes); en ese caso no queda nada guardado.
+        (otro pago llegó antes); en ese caso no queda nada guardado. Si el movimiento no
+        cuadra con lo entregado, la base lo rechaza y el error sube tal cual.
         """
         try:
             async with self._pool.connection() as conn, conn.transaction():
@@ -148,7 +149,13 @@ class DebtRepository:
                     (user_id, debt.id),
                 )
                 after = _to_debt(cast(tuple[Any, ...], await cur.fetchone()))
-        except (errors.RaiseException, errors.ForeignKeyViolation) as exc:
+        except errors.RaiseException as exc:
+            # payment_movement_mismatch es un bug del bot, no una carrera con otro pago:
+            # se deja pasar para que quede en el log con su detalle.
+            if exc.diag.message_primary == "payment_movement_mismatch":
+                raise
+            raise DebtChanged(str(exc)) from exc
+        except errors.ForeignKeyViolation as exc:
             raise DebtChanged(str(exc)) from exc
         return payment_id, saved, after
 

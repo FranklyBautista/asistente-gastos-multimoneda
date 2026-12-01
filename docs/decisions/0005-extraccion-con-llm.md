@@ -21,6 +21,6 @@ La Fase 4 convierte mensajes escritos como se habla ("taxi 20 mil y café 3 dól
 ## Consecuencias
 
 - En el plan gratuito Google puede usar los mensajes para mejorar sus productos. Si eso deja de ser aceptable, se activa la facturación del proyecto o se usa Groq; el cambio queda aislado en `llm/`.
-- Groq sigue en la configuración, pero todavía no tiene adaptador: con `LLM_PROVIDER=groq` el bot no arranca y lo dice.
+- Groq no tiene adaptador: el 2026-12-01 se quitaron su llave y su dependencia, y `LLM_PROVIDER` solo acepta `gemini`. Si hace falta, se agrega un adaptador en `llm/` y el valor en `config.py`.
 - La precisión del extractor se mide con el set de evaluación de la Fase 8; hasta entonces el prompt se ajusta con el uso real.
 - Si el bot pasa a varias instancias, los pendientes deben ir a la base de datos o a Redis.
