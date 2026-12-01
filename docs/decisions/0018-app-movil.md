@@ -20,7 +20,13 @@ La web (ADR 0012 y 0014) se usa sobre todo desde el teléfono, y lo que más se 
 - Solo la llave publicable en `EXPO_PUBLIC_*`. Las lecturas pasan por la RLS de la sesión y las escrituras por funciones `security definer` (por ahora solo `redeem_link_code`).
 - La sesión se guarda en el llavero (`expo-secure-store`), partida en trozos de 1.800 caracteres porque algunos iOS rechazan valores de más de 2 KB. El contador de trozos se escribe al final: una escritura a medias cuenta como sesión ausente.
 - El token se refresca solo con la app en primer plano (`startAutoRefresh` y `stopAutoRefresh` según `AppState`).
-- TanStack Query guarda los datos solo en memoria y los borra al cerrar sesión. No se persisten en disco hasta decidir cómo cifrarlos.
+- TanStack Query guarda los datos en memoria y los borra al cerrar sesión o al entrar con otra cuenta.
+- **Inicio sin conexión:** solo lo de Inicio (usuario vinculado, saldos, mes en curso, topes y ritmo de gasto, y de lo diario solo el último día) se guarda además en el llavero, con el mismo `chunkedStorage` sobre `expo-secure-store` que la sesión (`mobile/src/lib/inicio-cache.ts`). Así queda cifrado por el Keystore o el Keychain sin criptografía propia. Movimientos, Gráficas, Cambios y Deudas siguen solo en memoria.
+  - **Cuánto dura:** una semana desde la última vez que se guardó. Lo guardado lleva un `buster` con la versión del formato y el id de la cuenta: lo vencido, lo de otra cuenta o lo de otro formato se borra sin mostrarse.
+  - **Cuándo se borra:** al cerrar sesión, al cambiar de cuenta y al abrir la app sin sesión. Las escrituras y el borrado pasan por una sola fila, y cada sesión deja de escribir en cuanto termina, así que una escritura con retraso no revive los datos. Si la sesión se cierra mientras se lee el llavero, lo leído no se pinta.
+  - **Al abrir la app:** las consultas esperan a que termine la restauración y el bloqueo con biometría tapa la app desde el arranque, así que nada restaurado se ve antes de desbloquear.
+  - **En pantalla:** si la red falla y hay datos guardados, Inicio los muestra con el aviso «Sin conexión · datos de hace X» en vez de la pantalla de error. No se usa NetInfo: basta con que la consulta falle teniendo datos (`isRefetchError`).
+  - **Límite:** Inicio sin conexión necesita una sesión. Si la app se abre sin red con el token de acceso ya vencido (dura una hora), `getSession` de supabase-js no puede refrescarlo y devuelve `null`, así que la app manda al login aunque haya datos guardados. Resolverlo implica tocar cómo se restaura la sesión y queda pendiente.
 
 ### 3. Cero cálculos de dinero en el cliente
 

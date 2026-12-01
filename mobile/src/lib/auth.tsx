@@ -19,9 +19,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .getSession()
       .then(({ data }) => active && setState({ session: data.session, loading: false }))
       .catch(() => active && setState({ session: null, loading: false }));
+    let userId: string | null = null;
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      // Al salir no quedan datos de la cuenta anterior en memoria.
-      if (event === "SIGNED_OUT") queryClient.clear();
+      // Al salir, o al entrar con otra cuenta sin salir antes, no quedan datos de la cuenta
+      // anterior en memoria. Lo guardado en el llavero lo borra InicioCacheProvider.
+      const next = session?.user.id ?? null;
+      if (event === "SIGNED_OUT" || (userId !== null && next !== userId)) queryClient.clear();
+      userId = next;
       setState({ session, loading: false });
     });
     return () => {
