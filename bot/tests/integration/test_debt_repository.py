@@ -173,9 +173,10 @@ async def test_un_gasto_que_no_cuadra_con_lo_entregado_no_se_guarda(
     repo = DebtRepository(pool)
     user, accounts, categories = await new_user(pool)
     debt = await repo.insert(user.id, new_debt())
-    # Gasto en USDT sin decir que se entregaron USDT: la base lo rechaza.
+    # Gasto en USDT sin decir que se entregaron USDT: la base lo rechaza, y no como
+    # «la deuda cambió», que ocultaría el bug en el log.
     usdt = movement(accounts["USDT"], categories["pago de deudas"], "5")
-    with pytest.raises(DebtChanged):
+    with pytest.raises(psycopg.errors.RaiseException, match="payment_movement_mismatch"):
         await repo.pay(user.id, debt, Decimal(5), usdt, "x")
     assert await balance(pool, user.id, "USDT") == 0
 
