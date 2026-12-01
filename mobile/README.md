@@ -6,17 +6,18 @@ El panel web en el bolsillo: saldos y consolidado en USD, movimientos, cambios e
 
 ## Estado (Fase 13)
 
-| Hecho                                                                                                  | Pendiente                                |
-| ------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
-| Login, registro (el correo de confirmación abre la app) y vinculación con el código de `/vincular`     |                                          |
-| Sesión en el llavero del teléfono (`expo-secure-store`, en trozos)                                     |                                          |
-| Inicio: consolidado en USD, mes en curso y saldos por cuenta · sin conexión (cifrado en el llavero)    |                                          |
-| Movimientos paginados con filtros de moneda, tipo, categoría y fecha · edición (no los pagos de deuda) |                                          |
-| Historial de cambios y deudas (liquidadas tachadas)                                                    | Fuente Plus Jakarta Sans y pulido visual |
+| Hecho                                                                                                  | Pendiente |
+| ------------------------------------------------------------------------------------------------------ | --------- |
+| Login, registro (el correo de confirmación abre la app) y vinculación con el código de `/vincular`     |           |
+| Sesión en el llavero del teléfono (`expo-secure-store`, en trozos)                                     |           |
+| Inicio: consolidado en USD, mes en curso y saldos por cuenta · sin conexión (cifrado en el llavero)    |           |
+| Movimientos paginados con filtros de moneda, tipo, categoría y fecha · edición (no los pagos de deuda) |           |
+| Historial de cambios y deudas (liquidadas tachadas)                                                    |           |
 | Gráficas: categoría, semanas y bolívar (Victory Native 42 + Skia)                                      |
 | Bloqueo con huella, rostro o PIN al abrir y tras 30 s en segundo plano (Perfil)                        |
-| Colchón en días y topes del mes en Inicio (Fase 12)                                                    |                                          |
-| Pruebas con Jest y CI `mobile.yml` · APK con EAS                                                       | Maestro (E2E)                            |
+| Colchón en días y topes del mes en Inicio (Fase 12)                                                    |           |
+| Pruebas con Jest y CI `mobile.yml` · E2E con Maestro · APK con EAS                                     |           |
+| Plus Jakarta Sans, ícono y splash con Material Symbols y texto que crece con la letra del teléfono     |           |
 
 ## Desarrollo
 

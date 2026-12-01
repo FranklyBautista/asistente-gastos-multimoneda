@@ -7,14 +7,13 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   type TextInputProps,
   View,
   type ViewStyle,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Text, TextInput } from "@/components/text";
 import { colors, radius } from "@/theme";
 
 /**

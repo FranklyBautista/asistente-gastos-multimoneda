@@ -7,6 +7,13 @@ import { TransactionItem } from "../transaction-item";
 // transaction-item solo usa el tipo de queries; el cliente real pide variables de entorno.
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 
+// La letra del teléfono se controla desde cada prueba.
+const mockLargeText = jest.fn(() => false);
+jest.mock("@/theme", () => ({
+  ...jest.requireActual("@/theme"),
+  useLargeText: () => mockLargeText(),
+}));
+
 const base: TransactionRow = {
   id: "1",
   occurredAt: "2026-11-21T01:00:00Z",
@@ -40,4 +47,14 @@ test("un ingreso en USD no repite el equivalente y marca lo corregido", async ()
   expect(screen.getByLabelText("Ingreso de 200,00 USD")).toBeTruthy();
   expect(screen.queryByText(/≈/)).toBeNull();
   expect(screen.getByText(/corregido/)).toBeTruthy();
+});
+
+test("con letra grande la fila se apila: el monto va debajo de qué fue", async () => {
+  await render(<TransactionItem t={base} timeZone="America/Caracas" />);
+  expect(screen.toJSON()).toHaveStyle({ flexDirection: "row" });
+
+  mockLargeText.mockReturnValue(true);
+  await render(<TransactionItem t={base} timeZone="America/Caracas" />);
+  expect(screen.toJSON()).not.toHaveStyle({ flexDirection: "row" });
+  expect(screen.getByLabelText("Gasto de 70,00 Bs")).toBeTruthy();
 });

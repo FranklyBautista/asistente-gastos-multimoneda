@@ -44,10 +44,20 @@ La web (ADR 0012 y 0014) se usa sobre todo desde el teléfono, y lo que más se 
   - Gráficas (Victory Native).
   - Topes y colchón.
   - Biometría.
-  - NativeWind y la fuente Plus Jakarta Sans.
+  - NativeWind y la fuente Plus Jakarta Sans (la fuente se agregó después; ver la sección 5).
   - E2E con Maestro.
   - Build del APK.
 - **Registro:** no se configuró un enlace profundo (`asistentegastos://`). El correo de confirmación abre la web y luego se entra en la app con correo y contraseña.
+
+### 5. Diseño: fuente, ícono y texto dinámico (2026-12-01)
+
+- **Estilos:** se sigue con `StyleSheet` y `src/theme.ts`; NativeWind no se adopta porque la paleta y las formas ya están centralizadas y migrar cada pantalla no cambiaría nada visible.
+- **Fuente:** Plus Jakarta Sans, la de la web, con `@expo-google-fonts/plus-jakarta-sans`. `_layout.tsx` carga los pesos 400 a 800 bajo una sola familia (`useFonts` con `fontDefinitions`, SDK 58), así que `fontWeight` elige el archivo y los textos anidados heredan como siempre. El splash se queda hasta que carga; si falla, la app sigue con la fuente del sistema.
+  - **Dónde se aplica:** `Text` y `TextInput` de `src/components/text.tsx` ponen la familia por defecto, y eslint prohíbe importarlos de `react-native`. Los encabezados y las pestañas la toman de `theme.fonts` de React Navigation, y los ejes de las gráficas cargan su propio `.ttf` en Skia (`useFont`), que no ve las fuentes de expo-font.
+- **Ícono y splash:** el símbolo `currency_exchange` de Material Symbols Rounded (Google, Apache 2.0), en el blanco del acento sobre el carbón de la paleta. Ícono adaptativo con el símbolo al 42 % para que ninguna máscara lo corte, y versión monocroma para los íconos temáticos de Android 13+.
+- **Texto dinámico:** el texto respeta el tamaño de letra del teléfono sin tope y se reacomoda. Hay dos excepciones, revisadas en el emulador con la letra al 200 %:
+  - Lo que vive en una forma de tamaño fijo (el círculo del saldo en Inicio y las etiquetas de las pestañas) usa `fitInShape`: crece hasta un 40 % y, si no cabe, se encoge en una sola línea.
+  - Las filas de dos columnas se adaptan: la de movimientos se apila desde el 130 % (`useLargeText`), y en Cambios y Deudas el dato de la derecha baja de línea con `flexWrap`.
 
 ## Consecuencias
 

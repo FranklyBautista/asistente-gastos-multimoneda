@@ -1,8 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { CURRENCY_ACCENT, CurrencyIcon } from "@/components/currency";
+import { Text } from "@/components/text";
 import { styles } from "@/components/ui";
 import { CURRENCY_LABELS, type Currency, formatAmount, formatUsd } from "@/lib/format";
 import type { Balance } from "@/lib/queries";

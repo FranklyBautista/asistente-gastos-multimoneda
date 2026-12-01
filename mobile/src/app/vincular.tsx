@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
+import { Text } from "@/components/text";
 import { Button, Field, styles } from "@/components/ui";
 import { CODE_PATTERN, linkErrorMessage, normalizeCode } from "@/lib/link-errors";
 import { redeemLinkCode } from "@/lib/queries";

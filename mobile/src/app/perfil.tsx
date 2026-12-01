@@ -2,8 +2,9 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Redirect } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 
+import { Text } from "@/components/text";
 import { Button, Card, ErrorState, LinkBanner, Loading, styles } from "@/components/ui";
 import { useAppLock } from "@/lib/app-lock-provider";
 import { useAuth } from "@/lib/auth";

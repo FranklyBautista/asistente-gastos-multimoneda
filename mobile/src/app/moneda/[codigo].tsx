@@ -1,9 +1,10 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Redirect, useLocalSearchParams } from "expo-router";
-import { FlatList, RefreshControl, Text, View } from "react-native";
+import { FlatList, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BackButton, CurrencyHero } from "@/components/currency-hero";
+import { Text } from "@/components/text";
 import { MovementRow } from "@/components/transaction-item";
 import { Empty, ErrorState, LinkBanner, Loading, styles } from "@/components/ui";
 import { useAuth } from "@/lib/auth";

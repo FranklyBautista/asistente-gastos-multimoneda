@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, TextInput, View } from "react-native";
+import { ScrollView, View } from "react-native";
 
+import { Text, TextInput } from "@/components/text";
 import { Button, Card, Chip, Empty, ErrorState, Loading, styles } from "@/components/ui";
 import { categoryOptions, parseAmount, pickCategory } from "@/lib/edit";
 import { DEBT_LINKED_MESSAGE, editErrorMessage } from "@/lib/edit-errors";

@@ -1,10 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "@tanstack/react-query";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { BalanceOrbit, groupByCurrency } from "@/components/balance-orbit";
 import { AccountCard } from "@/components/currency";
 import { BudgetsCard, RunwayCard } from "@/components/habits";
+import { Text } from "@/components/text";
 import { ErrorState, LinkBanner, Loading, Screen, styles } from "@/components/ui";
 import { formatMonth, formatUsd, localToday, RATE_SOURCE_LABELS } from "@/lib/format";
 import { daysLeftInMonth, runway } from "@/lib/habits";

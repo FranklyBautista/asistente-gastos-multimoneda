@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 
+import { Text } from "@/components/text";
 import { Card, Empty, ErrorState, LinkBanner, Loading, Screen, styles } from "@/components/ui";
 import { CURRENCY_LABELS, formatAmount, formatDateTime } from "@/lib/format";
 import { useLinkedUser } from "@/lib/hooks";
@@ -97,7 +98,15 @@ function DebtItem({ d, timeZone }: { d: DebtRow; timeZone: string }) {
         {who}
       </Text>
       {d.description ? <Text style={styles.muted}>{d.description}</Text> : null}
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+      {/* Con letra grande, el dato de la derecha baja a la línea siguiente en vez de salirse. */}
+      <View
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          columnGap: 12,
+        }}
+      >
         <Text style={styles.faint}>{formatDateTime(d.incurredAt, timeZone)}</Text>
         <Text style={{ color: done ? colors.faint : colors.warn, fontSize: 12, fontWeight: "700" }}>
           {done
