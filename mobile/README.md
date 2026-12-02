@@ -67,5 +67,5 @@ npx eas-cli@latest build --profile preview --platform android
 
 - El perfil `preview` compila solo para `arm64-v8a`: con las 4 arquitecturas, el daemon de Gradle se quedaba sin memoria en el worker gratuito al compilar Reanimated, Skia y Worklets. Cubre prácticamente todos los teléfonos actuales; el emulador x86_64 de Android Studio sigue usándose con Expo Go.
 - EAS sube los archivos tal como están en disco, no el último commit. Para publicar un APK, compílalo desde un worktree limpio (`git worktree add --detach <carpeta> <commit>`).
-- Publica el APK como asset `asistente-gastos.apk` de un release de GitHub (`mobile-vX.Y.Z`), que es lo que enlaza este README: los builds de Expo del plan gratuito caducan.
+- Publica el APK como asset `asistente-gastos.apk` de un release de GitHub (`mobile-vX.Y.Z`), que es lo que enlaza este README: los builds de Expo del plan gratuito caducan. Actualiza también la versión y el tamaño en `web/src/lib/site.ts`, que usa la página pública `/descargar`.
 - El correo de confirmación vuelve a `asistentegastos://auth/callback`, que tiene que estar en Redirect URLs de Auth en Supabase (en local ya está en `supabase/config.toml`).
