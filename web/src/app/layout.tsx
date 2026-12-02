@@ -2,12 +2,15 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
+import { SITE_URL } from "@/lib/site";
+
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Asistente de gastos multimoneda",
   description: "Tus gastos en Bs, COP, USD y USDT, anotados desde Telegram.",
 };

@@ -5,8 +5,9 @@ import { supabaseEnv } from "@/lib/supabase/env";
 
 // Rutas que se ven sin sesión; con sesión, redirigen al inicio.
 const PUBLIC_PATHS = ["/login", "/registro"];
-// Rutas que no exigen ni redirigen (callback de confirmación de correo).
-const OPEN_PATHS = ["/auth/"];
+// Rutas que no exigen ni redirigen: el callback de confirmación de correo y la página pública
+// del proyecto (se enlaza desde el README y el CV; con o sin sesión se ve igual).
+const OPEN_PATHS = ["/auth/", "/descargar"];
 
 /**
  * Refresca la sesión de Supabase en cada navegación (los tokens duran 1 hora) y redirige
@@ -44,6 +45,8 @@ export async function proxy(request: NextRequest) {
   if (OPEN_PATHS.some((p) => path.startsWith(p))) return response;
 
   const isPublic = PUBLIC_PATHS.includes(path);
+  // Quien abre la raíz sin sesión llega desde un enlace (CV, LinkedIn): primero ve qué es la app.
+  if (!signedIn && path === "/") return redirectTo(request, "/descargar", response);
   if (!signedIn && !isPublic) return redirectTo(request, "/login", response);
   if (signedIn && isPublic) return redirectTo(request, "/", response);
   return response;
