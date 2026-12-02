@@ -45,6 +45,8 @@ export async function proxy(request: NextRequest) {
   if (OPEN_PATHS.some((p) => path.startsWith(p))) return response;
 
   const isPublic = PUBLIC_PATHS.includes(path);
+  // Quien abre la raíz sin sesión llega desde un enlace (CV, LinkedIn): primero ve qué es la app.
+  if (!signedIn && path === "/") return redirectTo(request, "/descargar", response);
   if (!signedIn && !isPublic) return redirectTo(request, "/login", response);
   if (signedIn && isPublic) return redirectTo(request, "/", response);
   return response;

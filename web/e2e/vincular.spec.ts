@@ -70,8 +70,10 @@ async function fillCredentials(page: Page, pass: string) {
 const formAlert = (page: Page) => shown(page.locator("form")).getByRole("alert");
 
 test("crear cuenta, vincular con Telegram y ver los saldos", async ({ page }) => {
-  // Sin sesión, el inicio manda al login.
+  // Sin sesión, la raíz manda a la página pública y desde ahí se entra al login.
   await page.goto("/");
+  await expect(page).toHaveURL(/\/descargar$/);
+  await shown(page.getByRole("link", { name: "Entrar" })).click();
   await onPage(page, /\/login$/, "Iniciar sesión");
 
   // Registro (en local no hay confirmación de correo).
