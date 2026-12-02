@@ -427,6 +427,11 @@ isOneToOne: false
               "day": string,"source": string,"usd_per_unit": number
             }[]
                            },
+"create_transaction":
+{ Args: { "p_account_id": string,"p_amount": number,"p_category_id": string,"p_description": string,"p_kind": string,"p_occurred_at"?: string }; Returns: {
+              "amount_usd": number,"id": string,"occurred_at": string,"rate_fetched_at": string,"rate_replaced": string,"rate_source": string,"rate_stale": boolean
+            }[]
+                           },
 "edit_transaction":
 { Args: { "p_account_id": string,"p_amount": number,"p_category_id": string,"p_id": string,"p_kind": string }; Returns: number
                            },
