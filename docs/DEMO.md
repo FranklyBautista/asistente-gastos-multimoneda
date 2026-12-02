@@ -32,6 +32,7 @@ Si el video da para más, o como clip aparte, graba la pantalla del teléfono co
 | Bloqueo | Abre la app y desbloquéala con la huella. | «También está en el teléfono, protegida con huella.» |
 | Inicio | Consolidado en USD, colchón y topes; toca una moneda para ver su detalle. | «Los mismos datos que la web, leídos de la misma base con las mismas reglas: no hay un backend aparte.» |
 | Movimientos | Filtra por 7 días y edita un movimiento. | «Puedo filtrar y corregir desde aquí.» |
+| «+» | Anota un gasto a mano en la cuenta en Bs (si la tasa tiene horas, sale el aviso) y vuelve a Inicio. | «Y si el bot se cae, anoto aquí mismo, con la misma tasa que usaría el bot y un aviso si esa tasa ya es vieja.» |
 | Gráficas | Gasto por categoría y el bolívar frente al dólar. | «Y ver las mismas gráficas.» |
 
 Antes de grabar, desactiva las notificaciones y ten la cuenta ya vinculada. Enlace de descarga: el APK del release `mobile-v1.1.0` (ver [`mobile/README.md`](../mobile/README.md)).
