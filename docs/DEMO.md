@@ -34,7 +34,7 @@ Si el video da para más, o como clip aparte, graba la pantalla del teléfono co
 | Movimientos | Filtra por 7 días y edita un movimiento. | «Puedo filtrar y corregir desde aquí.» |
 | Gráficas | Gasto por categoría y el bolívar frente al dólar. | «Y ver las mismas gráficas.» |
 
-Antes de grabar, desactiva las notificaciones y ten la cuenta ya vinculada. Enlace de descarga: el APK del release `mobile-v1.0.0` (ver [`mobile/README.md`](../mobile/README.md)).
+Antes de grabar, desactiva las notificaciones y ten la cuenta ya vinculada. Enlace de descarga: el APK del release `mobile-v1.1.0` (ver [`mobile/README.md`](../mobile/README.md)).
 
 ## Después
 

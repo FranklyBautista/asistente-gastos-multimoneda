@@ -4,7 +4,7 @@ Para quien vive con varias monedas a la vez. Le escribes a un bot de Telegram co
 
 - **Bot:** [@frankly_gastos_bot](https://t.me/frankly_gastos_bot) (acceso por lista blanca).
 - **Web:** <https://asistente-gastos-multimoneda.vercel.app>.
-- **App Android:** [descarga el APK](https://github.com/FranklyBautista/asistente-gastos-multimoneda/releases/download/mobile-v1.0.0/asistente-gastos.apk) (Expo; misma cuenta que la web, vinculada con `/vincular`).
+- **App Android:** [descarga el APK](https://github.com/FranklyBautista/asistente-gastos-multimoneda/releases/download/mobile-v1.1.0/asistente-gastos.apk) (Expo; misma cuenta que la web, vinculada con `/vincular`).
 
 > Estado: **Fase 12**, hábitos: topes por categoría, colchón en días y contexto al anotar (en producción; falta la parte web). **Fase 13**, app móvil: APK Android en Expo en [`mobile/`](mobile/README.md) (saldos, movimientos, gráficas, cambios, deudas, colchón y topes, con bloqueo por huella).
 
