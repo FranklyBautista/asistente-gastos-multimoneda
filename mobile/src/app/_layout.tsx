@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { HiddenWhileLocked, LockScreen } from "@/components/lock-screen";
 import { AppLockProvider } from "@/lib/app-lock-provider";
 import { AuthProvider } from "@/lib/auth";
+import { ENTRY_TYPES, isEntryType } from "@/lib/entry";
 import { keepInicioQueries } from "@/lib/inicio-cache";
 import { InicioCacheProvider } from "@/lib/inicio-cache-provider";
 import { colors, fontFamily, fontFiles } from "@/theme";
@@ -40,6 +41,13 @@ const theme = {
     heavy: { fontFamily, fontWeight: "800" },
   },
 } as const;
+
+/** «Nuevo gasto», «Nuevo ingreso», «Nuevo cambio» o «Nueva deuda». */
+function newEntryTitle(tipo: string | undefined): string {
+  if (!isEntryType(tipo)) return "Anotar";
+  const label = ENTRY_TYPES[tipo].toLowerCase();
+  return tipo === "deuda" ? `Nueva ${label}` : `Nuevo ${label}`;
+}
 
 export default function RootLayout() {
   // Los cinco pesos bajo una sola familia: fontWeight elige el archivo (theme.ts).
@@ -74,6 +82,14 @@ export default function RootLayout() {
                     name="editar/[id]"
                     options={{ headerShown: true, title: "Editar movimiento" }}
                   />
+                  <Stack.Screen
+                    name="nuevo/[tipo]"
+                    options={({ route }) => ({
+                      headerShown: true,
+                      title: newEntryTitle((route.params as { tipo?: string } | undefined)?.tipo),
+                    })}
+                  />
+                  <Stack.Screen name="pagar/[id]" options={{ headerShown: true, title: "Deuda" }} />
                   <Stack.Screen name="perfil" options={{ headerShown: true, title: "Perfil" }} />
                 </Stack>
               </HiddenWhileLocked>

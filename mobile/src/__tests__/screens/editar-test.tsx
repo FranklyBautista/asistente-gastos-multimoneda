@@ -1,9 +1,11 @@
 import { fireEvent, screen } from "@testing-library/react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { Alert, type AlertButton } from "react-native";
 
 import EditScreen from "@/app/editar/[id]";
 import { DEBT_LINKED_MESSAGE } from "@/lib/edit-errors";
 import {
+  deleteEntry,
   editTransaction,
   type EditableTransaction,
   getAccounts,
@@ -24,6 +26,7 @@ jest.mock("@/lib/queries", () => ({
   getAccounts: jest.fn(),
   getCategories: jest.fn(),
   editTransaction: jest.fn(),
+  deleteEntry: jest.fn(),
 }));
 
 const lunch: EditableTransaction = {
@@ -131,4 +134,16 @@ test("un movimiento que ya no existe lo dice", async () => {
   await renderScreen(<EditScreen />);
 
   expect(await screen.findByText("Ese movimiento no existe o ya se deshizo.")).toBeTruthy();
+});
+
+test("borra el movimiento después de confirmar y vuelve atrás", async () => {
+  jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  jest.mocked(deleteEntry).mockResolvedValue();
+  await renderScreen(<EditScreen />);
+  await fireEvent.press(await screen.findByText("Borrar movimiento"));
+
+  const buttons = jest.mocked(Alert.alert).mock.calls[0][2] as AlertButton[];
+  await buttons.find((b) => b.text === "Borrar")!.onPress!();
+  expect(deleteEntry).toHaveBeenCalledWith("transaction", "tx1");
+  expect(router.back).toHaveBeenCalled();
 });

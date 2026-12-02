@@ -205,7 +205,8 @@ export function Chip({
 
 export const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, paddingBottom: 40, gap: 16 },
+  // Abajo deja sitio al botón «+» del panel (new-entry.tsx) para que no tape la última fila.
+  content: { padding: 20, paddingBottom: 110, gap: 16 },
   center: { paddingVertical: 32, alignItems: "center" },
   title: { color: colors.foreground, fontSize: 26, fontWeight: "800", letterSpacing: -0.5 },
   subtitle: { color: colors.foreground, fontSize: 17, fontWeight: "700" },
