@@ -427,10 +427,23 @@ isOneToOne: false
               "day": string,"source": string,"usd_per_unit": number
             }[]
                            },
+"create_debt":
+{ Args: { "p_amount": number,"p_category_id"?: string,"p_counterparty": string,"p_currency": string,"p_description"?: string,"p_direction": string,"p_incurred_at"?: string }; Returns: {
+              "amount_usd": number,"id": string,"incurred_at": string,"rate_fetched_at": string,"rate_replaced": string,"rate_source": string,"rate_stale": boolean
+            }[]
+                           },
+"create_exchange":
+{ Args: { "p_from_account_id": string,"p_from_amount": number,"p_occurred_at"?: string,"p_to_account_id": string,"p_to_amount": number }; Returns: {
+              "difference_pct": number,"effective_rate": number,"id": string,"occurred_at": string,"rate_stale": boolean,"reference_rate": number
+            }[]
+                           },
 "create_transaction":
 { Args: { "p_account_id": string,"p_amount": number,"p_category_id": string,"p_description": string,"p_kind": string,"p_occurred_at"?: string }; Returns: {
               "amount_usd": number,"id": string,"occurred_at": string,"rate_fetched_at": string,"rate_replaced": string,"rate_source": string,"rate_stale": boolean
             }[]
+                           },
+"delete_entry":
+{ Args: { "p_id": string,"p_kind": string }; Returns: number
                            },
 "edit_transaction":
 { Args: { "p_account_id": string,"p_amount": number,"p_category_id": string,"p_id": string,"p_kind": string }; Returns: number
@@ -442,6 +455,11 @@ isOneToOne: false
                            },
 "local_day_start":
 { Args: { "p_day": string }; Returns: string
+                           },
+"pay_debt":
+{ Args: { "p_account_id"?: string,"p_amount"?: number,"p_debt_id": string,"p_paid_amount"?: number }; Returns: {
+              "payment_id": string,"rate_stale": boolean,"remaining": number,"status": string,"transaction_id": string
+            }[]
                            },
 "period_totals":
 { Args: { "p_from": string,"p_to": string }; Returns: {
