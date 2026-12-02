@@ -3,7 +3,10 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { getSession } from "@/lib/data";
 import { EDIT_ERRORS, MAX_AMOUNT, editErrorMessage } from "@/lib/edit-errors";
+import { type DayChoice, dayToOccurredAt, ENTRY_ERRORS, entryErrorMessage } from "@/lib/entry";
+import type { Kind } from "@/lib/format";
 import { CODE_PATTERN, linkErrorMessage, normalizeCode } from "@/lib/link-errors";
 import { createClient } from "@/lib/supabase/server";
 
@@ -103,4 +106,162 @@ export async function editTransaction(
   });
   if (error) return { error: editErrorMessage(error.message) };
   redirect(`/movimientos?editado=${data}`);
+}
+
+// ---- Registro manual (Fase 14) ----
+// Cada alta va por un RPC security definer que valida al dueño y calcula el snapshot en USD con
+// la misma tasa que el bot; aquí solo se leen los campos, se resuelve la fecha y se traducen
+// los errores (entry.ts, copia exacta del de la app).
+
+const CURRENCY_CODES = ["VES", "COP", "USD", "USDT"];
+
+function text(formData: FormData, key: string): string {
+  return String(formData.get(key) ?? "").trim();
+}
+
+/** Un monto escrito «12,50» o «12.50»; null si no es mayor que cero y menor que el tope. */
+function amountOf(formData: FormData, key: string): number | null {
+  const raw = text(formData, key);
+  const value = Number(raw.replace(",", "."));
+  return raw !== "" && Number.isFinite(value) && value > 0 && value < MAX_AMOUNT ? value : null;
+}
+
+/** La fecha del selector en la zona del usuario: hoy va vacía y un día pasado guarda la hora actual. */
+async function occurredAtOf(formData: FormData): Promise<DayChoice> {
+  const { user } = await getSession();
+  const day = text(formData, "date");
+  if (!day) return { ok: true, occurredAt: undefined };
+  return dayToOccurredAt(day, user?.timezone ?? "America/Caracas");
+}
+
+export async function createTransactionAction(
+  kind: Kind,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const amount = amountOf(formData, "amount");
+  const account = text(formData, "account");
+  const category = text(formData, "category");
+  const description = text(formData, "description");
+  if (amount === null) return { error: ENTRY_ERRORS.invalid_amount };
+  if (!UUID.test(account)) return { error: ENTRY_ERRORS.account_not_found };
+  if (!UUID.test(category)) return { error: ENTRY_ERRORS.category_mismatch };
+  if (!description) return { error: ENTRY_ERRORS.missing_concept };
+  const when = await occurredAtOf(formData);
+  if (!when.ok) return { error: when.error };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("create_transaction", {
+    p_kind: kind,
+    p_amount: amount,
+    p_account_id: account,
+    p_category_id: category,
+    p_description: description,
+    p_occurred_at: when.occurredAt,
+  });
+  if (error) return { error: entryErrorMessage(error.message) };
+  redirect(`/movimientos?anotado=${kind}`);
+}
+
+export async function createExchangeAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const from = text(formData, "from");
+  const to = text(formData, "to");
+  const fromAmount = amountOf(formData, "fromAmount");
+  const toAmount = amountOf(formData, "toAmount");
+  if (!UUID.test(from) || !UUID.test(to)) {
+    return { error: "Elige la cuenta de la que sale y la que recibe." };
+  }
+  if (fromAmount === null || toAmount === null) return { error: ENTRY_ERRORS.invalid_amount };
+  const when = await occurredAtOf(formData);
+  if (!when.ok) return { error: when.error };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("create_exchange", {
+    p_from_account_id: from,
+    p_to_account_id: to,
+    p_from_amount: fromAmount,
+    p_to_amount: toAmount,
+    p_occurred_at: when.occurredAt,
+  });
+  if (error) return { error: entryErrorMessage(error.message) };
+  redirect("/cambios?anotado=1");
+}
+
+export async function createDebtAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const direction = text(formData, "direction");
+  const counterparty = text(formData, "counterparty");
+  const debtCurrency = text(formData, "currency");
+  const amount = amountOf(formData, "amount");
+  const category = text(formData, "category");
+  if (direction !== "i_owe" && direction !== "owed_to_me") {
+    return { error: ENTRY_ERRORS.invalid_direction };
+  }
+  if (!counterparty) return { error: ENTRY_ERRORS.invalid_counterparty };
+  if (!CURRENCY_CODES.includes(debtCurrency)) return { error: ENTRY_ERRORS.invalid_currency };
+  if (amount === null) return { error: ENTRY_ERRORS.invalid_amount };
+  if (category && !UUID.test(category)) return { error: ENTRY_ERRORS.category_mismatch };
+  const when = await occurredAtOf(formData);
+  if (!when.ok) return { error: when.error };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("create_debt", {
+    p_direction: direction,
+    p_counterparty: counterparty,
+    p_currency: debtCurrency,
+    p_amount: amount,
+    p_description: text(formData, "description") || undefined,
+    p_category_id: category || undefined,
+    p_incurred_at: when.occurredAt,
+  });
+  if (error) return { error: entryErrorMessage(error.message) };
+  redirect("/deudas?anotada=1");
+}
+
+/**
+ * Un pago de la deuda. Sin cuenta solo baja la deuda; con cuenta también anota el movimiento,
+ * y si la cuenta es de otra moneda hace falta lo entregado en esa moneda (ADR 0019).
+ */
+export async function payDebtAction(
+  debtId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (!UUID.test(debtId)) return { error: ENTRY_ERRORS.debt_not_found };
+  const amount = amountOf(formData, "amount");
+  const account = text(formData, "account");
+  if (amount === null) return { error: ENTRY_ERRORS.invalid_amount };
+  if (account && !UUID.test(account)) return { error: ENTRY_ERRORS.account_not_found };
+  const paid = text(formData, "paidAmount") ? amountOf(formData, "paidAmount") : undefined;
+  if (paid === null) return { error: ENTRY_ERRORS.invalid_paid_amount };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("pay_debt", {
+    p_debt_id: debtId,
+    p_amount: amount,
+    p_account_id: account || undefined,
+    p_paid_amount: account ? paid : undefined,
+  });
+  if (error) return { error: entryErrorMessage(error.message) };
+  redirect(`/deudas/detalle?id=${debtId}&pagado=1`);
+}
+
+const ENTRY_KINDS = ["transaction", "exchange", "debt_payment", "debt"] as const;
+
+/**
+ * Borra lo anotado por error con delete_entry (las reglas del Deshacer del bot) y vuelve a
+ * `back`, que solo puede ser una ruta del panel.
+ */
+export async function deleteEntryAction(
+  kind: (typeof ENTRY_KINDS)[number],
+  id: string,
+  back: string,
+): Promise<FormState> {
+  if (!ENTRY_KINDS.includes(kind) || !UUID.test(id)) return { error: ENTRY_ERRORS.invalid_entry };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_entry", { p_kind: kind, p_id: id });
+  if (error) return { error: entryErrorMessage(error.message) };
+  redirect(/^\/(?!\/)[\w/?=&-]*$/.test(back) ? back : "/");
 }

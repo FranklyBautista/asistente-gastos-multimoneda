@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { SendIcon } from "@/components/icons";
-import { Chip, Empty, LinkBanner, Loading } from "@/components/panel";
+import { Chip, Empty, LinkBanner, Loading, Notice } from "@/components/panel";
 import {
   type DebtDirection,
   type DebtRow,
@@ -79,7 +80,8 @@ function pendingByCurrency(rows: DebtTotal[]): [Currency, number][] {
 async function Debts({ searchParams }: Pick<PageProps<"/deudas">, "searchParams">) {
   const { user } = await getSession();
   if (!user) return <LinkBanner />;
-  const filters = parseFilters(await searchParams);
+  const search = await searchParams;
+  const filters = parseFilters(search);
   const [all, totals] = await Promise.all([getDebts(), getDebtTotals()]);
   const people = [...new Map(all.map((d) => [d.counterpartyKey, d.counterparty])).entries()].sort(
     (a, b) => a[0].localeCompare(b[0]),
@@ -103,6 +105,8 @@ async function Debts({ searchParams }: Pick<PageProps<"/deudas">, "searchParams"
 
   return (
     <>
+      {search.anotada ? <Notice>Deuda anotada.</Notice> : null}
+      {search.anulada ? <Notice>Deuda anulada.</Notice> : null}
       <section aria-label="Total pendiente" className="grid grid-cols-2 gap-2.5">
         <TotalCard title="Debes" totals={owe} empty="No le debes nada a nadie." />
         <TotalCard title="Te deben" totals={owed} empty="Nadie te debe nada." />
@@ -162,7 +166,7 @@ async function Debts({ searchParams }: Pick<PageProps<"/deudas">, "searchParams"
       {pending.length === 0 ? (
         <Empty>
           {all.length === 0
-            ? "Todavía no anotaste deudas. En Telegram, escribe por ejemplo «le debo 20 dólares a miguel»."
+            ? "Todavía no anotaste deudas. Anota una con el botón + o en Telegram: «le debo 20 dólares a miguel»."
             : "No hay deudas pendientes con esos filtros."}
         </Empty>
       ) : (
@@ -186,8 +190,8 @@ async function Debts({ searchParams }: Pick<PageProps<"/deudas">, "searchParams"
 
       <p className="flex items-start gap-2 text-xs text-muted">
         <SendIcon className="mt-px size-4 flex-none" strokeWidth={1.8} />
-        Para anotar o pagar una deuda, escríbele al bot: «le debo 20 dólares a miguel» o «le pagué a
-        miguel».
+        Toca una deuda para pagarla, ver sus pagos o anularla. También puedes escribirle al bot: «le
+        debo 20 dólares a miguel» o «le pagué a miguel».
       </p>
     </>
   );
@@ -229,35 +233,40 @@ function DebtItem({ debt: d, timeZone }: { debt: DebtRow; timeZone: string }) {
   const money = `${formatAmount(d.amount, d.currency)} ${CURRENCY_LABELS[d.currency]}`;
   const who = d.direction === "i_owe" ? `Le debes ${money} a ${d.counterparty}` : null;
   return (
-    <li className={"glass flex flex-col gap-1.5 rounded-[18px] px-4 py-3.5"}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className={"text-[15px] font-bold " + (done ? "text-muted line-through" : "")}>
-          {who ?? `${d.counterparty} te debe ${money}`}
-        </span>
-        <span
-          className={
-            "rounded-full px-2.5 py-1 text-xs font-bold " +
-            (done
-              ? "bg-white/10 text-muted"
-              : d.direction === "i_owe"
-                ? "bg-danger/15 text-[#ff7a8a]"
-                : "bg-positive/15 text-positive")
-          }
-        >
-          {done
-            ? "Liquidada"
-            : d.status === "partial"
-              ? `Pendiente ${formatAmount(d.remaining, d.currency)} ${CURRENCY_LABELS[d.currency]}`
-              : "Pendiente"}
-        </span>
-      </div>
-      <div className="flex flex-col gap-0.5 text-xs text-muted sm:flex-row sm:justify-between sm:gap-4">
-        <span className={done ? "line-through" : ""}>{d.description ?? "Sin descripción"}</span>
-        <span className="text-faint">
-          {formatDateTime(d.incurredAt, timeZone)}
-          {done && d.lastPaidAt ? ` · pagada el ${formatDateTime(d.lastPaidAt, timeZone)}` : ""}
-        </span>
-      </div>
+    <li>
+      <Link
+        href={`/deudas/detalle?id=${d.id}`}
+        className="glass flex flex-col gap-1.5 rounded-[18px] px-4 py-3.5 hover:bg-white/[0.06]"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className={"text-[15px] font-bold " + (done ? "text-muted line-through" : "")}>
+            {who ?? `${d.counterparty} te debe ${money}`}
+          </span>
+          <span
+            className={
+              "rounded-full px-2.5 py-1 text-xs font-bold " +
+              (done
+                ? "bg-white/10 text-muted"
+                : d.direction === "i_owe"
+                  ? "bg-danger/15 text-[#ff7a8a]"
+                  : "bg-positive/15 text-positive")
+            }
+          >
+            {done
+              ? "Liquidada"
+              : d.status === "partial"
+                ? `Pendiente ${formatAmount(d.remaining, d.currency)} ${CURRENCY_LABELS[d.currency]}`
+                : "Pendiente"}
+          </span>
+        </div>
+        <div className="flex flex-col gap-0.5 text-xs text-muted sm:flex-row sm:justify-between sm:gap-4">
+          <span className={done ? "line-through" : ""}>{d.description ?? "Sin descripción"}</span>
+          <span className="text-faint">
+            {formatDateTime(d.incurredAt, timeZone)}
+            {done && d.lastPaidAt ? ` · pagada el ${formatDateTime(d.lastPaidAt, timeZone)}` : ""}
+          </span>
+        </div>
+      </Link>
     </li>
   );
 }

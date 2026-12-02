@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { cache } from "react";
 
 import { type Currency, isCurrency, isKind, type Kind } from "@/lib/format";
+import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -13,7 +14,12 @@ import { createClient } from "@/lib/supabase/server";
  * esto se cachea entre peticiones: son datos financieros personales.
  */
 
-export type LinkedUser = { displayName: string | null; timezone: string; vesRateSource: string };
+export type LinkedUser = {
+  displayName: string | null;
+  timezone: string;
+  vesRateSource: string;
+  defaultCurrency: Currency;
+};
 export type Session = { email: string; user: LinkedUser | null };
 
 /** Sesión y usuario del bot vinculado; una sola lectura por petición. */
@@ -28,7 +34,7 @@ export const getSession = cache(async (): Promise<Session> => {
 
   const { data: user, error } = await supabase
     .from("users")
-    .select("display_name, timezone, ves_rate_source")
+    .select("display_name, timezone, ves_rate_source, default_currency")
     .maybeSingle();
   if (error) throw new Error(`No se pudo leer el usuario: ${error.message}`);
   return {
@@ -38,10 +44,19 @@ export const getSession = cache(async (): Promise<Session> => {
           displayName: user.display_name,
           timezone: user.timezone,
           vesRateSource: user.ves_rate_source,
+          defaultCurrency: isCurrency(user.default_currency) ? user.default_currency : "USD",
         }
       : null,
   };
 });
+
+/**
+ * La hora de la petición, para que el aviso de tasa vieja se calcule igual en el servidor y al
+ * hidratar. Va después de getSession(), que ya marcó la página como dinámica.
+ */
+export function requestNow(): number {
+  return Date.now();
+}
 
 function currency(value: unknown): Currency {
   if (!isCurrency(value)) throw new Error(`Moneda desconocida: ${String(value)}`);
@@ -181,6 +196,8 @@ export type EditableTransaction = {
   rawText: string | null;
   /** Es el pago de una deuda vigente: edit_transaction lo rechaza con debt_linked. */
   debtLinked: boolean;
+  /** La deuda de ese pago, para cambiarlo o borrarlo desde ella (/deudas/[id]). */
+  debtId: string | null;
 };
 
 export async function getTransaction(id: string): Promise<EditableTransaction | null> {
@@ -195,11 +212,13 @@ export async function getTransaction(id: string): Promise<EditableTransaction | 
     .maybeSingle();
   if (error) throw new Error(`No se pudo leer el movimiento: ${error.message}`);
   if (!data) return null;
-  const { count, error: debtError } = await supabase
+  // Un movimiento tiene como mucho un pago vigente (índice debt_payments_transaction_once).
+  const { data: payment, error: debtError } = await supabase
     .from("debt_payments")
-    .select("id", { count: "exact", head: true })
+    .select("debt_id")
     .eq("transaction_id", id)
-    .is("deleted_at", null);
+    .is("deleted_at", null)
+    .maybeSingle();
   if (debtError) throw new Error(`No se pudo leer el movimiento: ${debtError.message}`);
   return {
     id: data.id,
@@ -211,7 +230,8 @@ export async function getTransaction(id: string): Promise<EditableTransaction | 
     description: data.description,
     occurredAt: data.occurred_at,
     rawText: data.raw_text,
-    debtLinked: (count ?? 0) > 0,
+    debtLinked: payment !== null,
+    debtId: payment?.debt_id ?? null,
   };
 }
 
@@ -364,16 +384,10 @@ export type DebtRow = {
   lastPaidAt: string | null;
 };
 
-/** Deudas vigentes (sin las anuladas) desde `debt_balances`, bajo la RLS de la sesión. */
-export async function getDebts(): Promise<DebtRow[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("debt_balances")
-    .select("*")
-    .order("incurred_at", { ascending: false })
-    .limit(500);
-  if (error) throw new Error(`No se pudieron leer las deudas: ${error.message}`);
-  return data.map((r) => ({
+type DebtBalanceRow = Database["public"]["Views"]["debt_balances"]["Row"];
+
+function debtRow(r: DebtBalanceRow): DebtRow {
+  return {
     id: String(r.debt_id),
     direction: r.direction === "owed_to_me" ? "owed_to_me" : "i_owe",
     counterparty: String(r.counterparty),
@@ -386,6 +400,64 @@ export async function getDebts(): Promise<DebtRow[]> {
     categoryId: r.category_id,
     incurredAt: String(r.incurred_at),
     lastPaidAt: r.last_paid_at,
+  };
+}
+
+/** Deudas vigentes (sin las anuladas) desde `debt_balances`, bajo la RLS de la sesión. */
+export async function getDebts(): Promise<DebtRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("debt_balances")
+    .select("*")
+    .order("incurred_at", { ascending: false })
+    .limit(500);
+  if (error) throw new Error(`No se pudieron leer las deudas: ${error.message}`);
+  return data.map(debtRow);
+}
+
+/** Una deuda vigente por id (null si no existe, se anuló o es de otro). */
+export async function getDebt(id: string): Promise<DebtRow | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("debt_balances")
+    .select("*")
+    .eq("debt_id", id)
+    .maybeSingle();
+  if (error) throw new Error(`No se pudo leer la deuda: ${error.message}`);
+  return data ? debtRow(data) : null;
+}
+
+export type DebtPayment = {
+  id: string;
+  /** Lo que bajó la deuda, en su moneda. */
+  amount: number;
+  currency: Currency;
+  /** Lo entregado en otra moneda (ADR 0019); null si fue en la de la deuda. */
+  paidAmount: number | null;
+  paidCurrency: Currency | null;
+  paidAt: string;
+  /** Si anotó un movimiento en «pago/cobro de deudas» (se borra junto con el pago). */
+  withMovement: boolean;
+};
+
+/** Los pagos vigentes de una deuda, del más reciente al más viejo. */
+export async function getDebtPayments(debtId: string): Promise<DebtPayment[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("debt_payments")
+    .select("id, amount, currency, paid_amount, paid_currency, paid_at, transaction_id")
+    .eq("debt_id", debtId)
+    .is("deleted_at", null)
+    .order("paid_at", { ascending: false });
+  if (error) throw new Error(`No se pudieron leer los pagos: ${error.message}`);
+  return data.map((p) => ({
+    id: p.id,
+    amount: Number(p.amount),
+    currency: currency(p.currency),
+    paidAmount: p.paid_amount === null ? null : Number(p.paid_amount),
+    paidCurrency: p.paid_currency === null ? null : currency(p.paid_currency),
+    paidAt: p.paid_at,
+    withMovement: p.transaction_id !== null,
   }));
 }
 
