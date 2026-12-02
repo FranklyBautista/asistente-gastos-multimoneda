@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Alert, type AlertButton } from "react-native";
 
 import EditScreen from "@/app/editar/[id]";
-import { DEBT_LINKED_MESSAGE } from "@/lib/edit-errors";
+import { DEBT_PAYMENT_HINT } from "@/lib/entry";
 import {
   deleteEntry,
   editTransaction,
@@ -39,6 +39,7 @@ const lunch: EditableTransaction = {
   description: "almuerzo",
   occurredAt: "2026-11-20T16:00:00Z",
   debtLinked: false,
+  debtId: null,
 };
 
 beforeEach(() => {
@@ -121,12 +122,16 @@ test("un error de la base se traduce y la pantalla no se cierra", async () => {
   expect(router.back).not.toHaveBeenCalled();
 });
 
-test("el pago de una deuda no se puede editar", async () => {
-  jest.mocked(getTransaction).mockResolvedValue({ ...lunch, debtLinked: true });
+test("el pago de una deuda no se edita: lleva a su deuda", async () => {
+  jest.mocked(getTransaction).mockResolvedValue({ ...lunch, debtLinked: true, debtId: "d1" });
   await renderScreen(<EditScreen />);
 
-  expect(await screen.findByText(DEBT_LINKED_MESSAGE)).toBeTruthy();
+  expect(await screen.findByText(DEBT_PAYMENT_HINT)).toBeTruthy();
   expect(screen.queryByText("Guardar cambios")).toBeNull();
+  expect(screen.queryByText("Borrar movimiento")).toBeNull();
+
+  await fireEvent.press(screen.getByText("Ver la deuda"));
+  expect(router.replace).toHaveBeenCalledWith({ pathname: "/pagar/[id]", params: { id: "d1" } });
 });
 
 test("un movimiento que ya no existe lo dice", async () => {

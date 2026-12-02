@@ -1,4 +1,5 @@
 import {
+  dayToOccurredAt,
   ENTRY_ERRORS,
   entryErrorMessage,
   isEntryType,
@@ -101,6 +102,27 @@ describe("occurredAt", () => {
       error: ENTRY_ERRORS.invalid_date,
     });
     expect(occurredAt("otra", "mañana", tz, NOW)).toMatchObject({ ok: false });
+  });
+});
+
+describe("dayToOccurredAt (el selector de fecha de la web)", () => {
+  const tz = "America/Caracas";
+
+  test("hoy va vacío y un día pasado conserva la hora actual", () => {
+    expect(dayToOccurredAt("2026-12-02", tz, NOW)).toEqual({ ok: true, occurredAt: undefined });
+    expect(dayToOccurredAt("2026-11-25", tz, NOW)).toEqual({
+      ok: true,
+      occurredAt: "2026-11-25T19:00:00.000Z",
+    });
+  });
+
+  test("rechaza el futuro y lo que no es una fecha", () => {
+    expect(dayToOccurredAt("2026-12-03", tz, NOW)).toEqual({
+      ok: false,
+      error: ENTRY_ERRORS.invalid_date,
+    });
+    expect(dayToOccurredAt("", tz, NOW)).toMatchObject({ ok: false });
+    expect(dayToOccurredAt("2026-13-40", tz, NOW)).toMatchObject({ ok: false });
   });
 });
 

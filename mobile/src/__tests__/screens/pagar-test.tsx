@@ -9,6 +9,7 @@ import {
   deleteEntry,
   getAccounts,
   getBalances,
+  getDebtPayments,
   getDebts,
   getLinkedUser,
   payDebt,
@@ -23,6 +24,7 @@ jest.mock("@/lib/queries", () => ({
   ...jest.requireActual("@/lib/queries"),
   getLinkedUser: jest.fn(),
   getDebts: jest.fn(),
+  getDebtPayments: jest.fn(),
   getAccounts: jest.fn(),
   getBalances: jest.fn(),
   payDebt: jest.fn(),
@@ -52,6 +54,35 @@ beforeEach(() => {
     { id: "usd", name: "Efectivo USD", currency: "USD" },
   ]);
   jest.mocked(getBalances).mockResolvedValue([]);
+  jest.mocked(getDebtPayments).mockResolvedValue([]);
+});
+
+test("borra un pago anotado por error, con su movimiento", async () => {
+  jest.mocked(getDebts).mockResolvedValue([{ ...miguel, status: "partial", remaining: 10 }]);
+  jest.mocked(getDebtPayments).mockResolvedValue([
+    {
+      id: "p1",
+      amount: 10,
+      currency: "USD",
+      paidAmount: 11000,
+      paidCurrency: "VES",
+      paidAt: "2026-12-02T23:03:00Z",
+      withMovement: true,
+    },
+  ]);
+  jest.mocked(deleteEntry).mockResolvedValue();
+  await renderScreen(<PayDebtScreen />);
+
+  // Lo que bajó la deuda y lo que se entregó en Bs; con pagos no se ofrece anular.
+  expect(await screen.findByText(/11\.000,00 Bs/)).toBeTruthy();
+  expect(screen.queryByText("Anular deuda")).toBeNull();
+  await fireEvent.press(screen.getByLabelText("Borrar pago de 10,00 USD"));
+
+  const [title, message, buttons] = jest.mocked(Alert.alert).mock.calls[0];
+  expect(title).toBe("¿Borrar este pago?");
+  expect(message).toMatch(/se borra también su movimiento/);
+  await (buttons as AlertButton[]).find((b) => b.text === "Borrar")!.onPress!();
+  expect(deleteEntry).toHaveBeenCalledWith("debt_payment", "p1");
 });
 
 test("paga todo lo pendiente desde la cuenta de la moneda de la deuda", async () => {

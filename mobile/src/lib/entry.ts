@@ -1,12 +1,11 @@
-import { formatAge } from "./inicio-cache";
 import { type Currency, CURRENCY_LABELS, RATE_SOURCE_LABELS } from "./format";
-import type { Balance } from "./queries";
 
 /**
- * Registro manual (Fase 14): lo que comparten los formularios de nuevo/[tipo] y pagar/[id].
- * Las reglas de dinero viven en la base (create_transaction, create_exchange, create_debt,
- * pay_debt y delete_entry, migraciones 20261201120000 y 20261201130000); aquí solo se traducen
- * sus errores, se elige la fecha y se avisa de una tasa vieja antes de guardar.
+ * Registro manual (Fase 14): lo que comparten los formularios de la app y de la web. Las reglas
+ * de dinero viven en la base (create_transaction, create_exchange, create_debt, pay_debt y
+ * delete_entry, migraciones 20261201120000 y 20261201130000); aquí solo se traducen sus
+ * errores, se elige la fecha y se avisa de una tasa vieja antes de guardar.
+ * La web usa una copia exacta de este archivo (web/src/lib/entry.ts, vigilada por parity-test.ts).
  */
 
 export const ENTRY_TYPES = {
@@ -45,9 +44,14 @@ export const ENTRY_ERRORS: Record<string, string> = {
   entry_not_found: "Ya no existe o es de otra persona.",
   debt_linked:
     "Es el pago de una deuda: bórralo desde la deuda, o la deuda quedaría pagada sin que saliera la plata.",
-  debt_has_payments: "La deuda tiene pagos: no se puede anular mientras los tenga.",
+  debt_has_payments:
+    "La deuda tiene pagos: bórralos primero si la anotaste por error, y después anúlala.",
   invalid_entry: "No se reconoce qué se quiere borrar.",
 };
+
+/** Lo que se ve al abrir el movimiento de un pago de deuda: se corrige desde su deuda. */
+export const DEBT_PAYMENT_HINT =
+  "Es el pago de una deuda: si lo cambias aquí, la deuda quedaría descuadrada. Para corregirlo, bórralo desde la deuda y anótalo de nuevo.";
 
 // Los más largos primero, para que ningún código gane por estar dentro de otro.
 const ERROR_CODES = Object.keys(ENTRY_ERRORS).sort((a, b) => b.length - a.length);
@@ -92,10 +96,22 @@ function daysBetween(from: string, to: string): number {
 export type DayChoice = { ok: true; occurredAt: string | undefined } | { ok: false; error: string };
 
 /**
- * El instante que se manda como `p_occurred_at`: hoy va vacío (la base pone `now()`), y un día
- * pasado conserva la hora actual, como cuando el bot anota «ayer gasté 15». La tasa es siempre
- * la de ahora (create_transaction).
+ * El instante que se manda como `p_occurred_at` para un día local `YYYY-MM-DD`: hoy va vacío
+ * (la base pone `now()`), y un día pasado conserva la hora actual, como cuando el bot anota
+ * «ayer gasté 15». La tasa es siempre la de ahora (create_transaction).
  */
+export function dayToOccurredAt(day: string, timeZone: string, now = Date.now()): DayChoice {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00Z`))) {
+    return { ok: false, error: "Elige una fecha válida." };
+  }
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
+  const back = daysBetween(day, today);
+  if (back < 0) return { ok: false, error: ENTRY_ERRORS.invalid_date };
+  if (back === 0) return { ok: true, occurredAt: undefined };
+  return { ok: true, occurredAt: new Date(now - back * 86_400_000).toISOString() };
+}
+
+/** Lo mismo desde los atajos de la app (hoy, ayer, antier u otra fecha escrita DD/MM/AAAA). */
 export function occurredAt(
   option: DayOption,
   otherText: string,
@@ -104,23 +120,34 @@ export function occurredAt(
 ): DayChoice {
   if (option === "hoy") return { ok: true, occurredAt: undefined };
   const dayAt = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone }).format(ms);
-  const today = dayAt(now);
   let day: string | null;
   if (option === "ayer") day = dayAt(now - 86_400_000);
   else if (option === "antier") day = dayAt(now - 2 * 86_400_000);
-  else day = parseDay(otherText, today);
+  else day = parseDay(otherText, dayAt(now));
   if (!day)
     return { ok: false, error: "Escribe la fecha como DD/MM/AAAA, por ejemplo 20/11/2026." };
-  const back = daysBetween(day, today);
-  if (back < 0) return { ok: false, error: ENTRY_ERRORS.invalid_date };
-  if (back === 0) return { ok: true, occurredAt: undefined };
-  return { ok: true, occurredAt: new Date(now - back * 86_400_000).toISOString() };
+  return dayToOccurredAt(day, timeZone, now);
 }
 
 // ---- Tasa vieja ----
 
 /** Las mismas 6 horas que la base (current_rate) e Inicio. */
 export const STALE_AFTER_MS = 6 * 60 * 60 * 1000;
+
+/** Lo que hace falta de cada saldo (account_balances_usd) para el aviso. */
+export type RateInfo = {
+  currency: Currency;
+  rateSource: string | null;
+  rateFetchedAt: string | null;
+};
+
+/** «9 horas», «3 días»: cuánto tiene la tasa. */
+function age(from: number, now: number): string {
+  const hours = Math.floor((now - from) / 3_600_000);
+  if (hours < 24) return hours === 1 ? "1 hora" : `${hours} horas`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? "1 día" : `${days} días`;
+}
 
 /**
  * Aviso antes de guardar si la tasa con la que la base va a valorar esa moneda tiene más de
@@ -129,7 +156,7 @@ export const STALE_AFTER_MS = 6 * 60 * 60 * 1000;
  * pivote y no tiene fecha; sin tasa no hay aviso (la base responde rate_unavailable).
  */
 export function staleRateWarning(
-  balances: Balance[] | undefined,
+  balances: RateInfo[] | undefined,
   currency: Currency,
   now = Date.now(),
 ): string | null {
@@ -139,5 +166,5 @@ export function staleRateWarning(
   const fetched = Date.parse(row.rateFetchedAt);
   if (!(now - fetched > STALE_AFTER_MS)) return null;
   const source = RATE_SOURCE_LABELS[row.rateSource ?? ""] ?? row.rateSource ?? "";
-  return `La tasa de ${CURRENCY_LABELS[currency]}${source ? ` (${source})` : ""} es de hace ${formatAge(fetched, now)}: el equivalente en USD se calculará con ella.`;
+  return `La tasa de ${CURRENCY_LABELS[currency]}${source ? ` (${source})` : ""} es de hace ${age(fetched, now)}: el equivalente en USD se calculará con ella.`;
 }

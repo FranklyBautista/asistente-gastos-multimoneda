@@ -249,6 +249,8 @@ export type EditableTransaction = {
   occurredAt: string;
   /** Es el pago de una deuda vigente: edit_transaction lo rechaza con debt_linked. */
   debtLinked: boolean;
+  /** La deuda de ese pago, para cambiarlo o borrarlo desde ella (pagar/[id]). */
+  debtId: string | null;
 };
 
 /** Un movimiento para editar, como `getTransaction()` de la web; null si no existe. */
@@ -261,11 +263,13 @@ export async function getTransaction(id: string): Promise<EditableTransaction | 
     .maybeSingle();
   if (error) throw new Error(`No se pudo leer el movimiento: ${error.message}`);
   if (!data) return null;
-  const { count, error: debtError } = await supabase
+  // Un movimiento tiene como mucho un pago vigente (índice debt_payments_transaction_once).
+  const { data: payment, error: debtError } = await supabase
     .from("debt_payments")
-    .select("id", { count: "exact", head: true })
+    .select("debt_id")
     .eq("transaction_id", id)
-    .is("deleted_at", null);
+    .is("deleted_at", null)
+    .maybeSingle();
   if (debtError) throw new Error(`No se pudo leer el movimiento: ${debtError.message}`);
   return {
     id: data.id,
@@ -276,7 +280,8 @@ export async function getTransaction(id: string): Promise<EditableTransaction | 
     categoryId: data.category_id,
     description: data.description,
     occurredAt: data.occurred_at,
-    debtLinked: (count ?? 0) > 0,
+    debtLinked: payment !== null,
+    debtId: payment?.debt_id ?? null,
   };
 }
 
@@ -430,6 +435,39 @@ export async function payDebt(payment: {
     remaining: Number(data.remaining),
     settled: data.status === "settled",
   };
+}
+
+export type DebtPayment = {
+  id: string;
+  /** Lo que bajó la deuda, en su moneda. */
+  amount: number;
+  currency: Currency;
+  /** Lo entregado en otra moneda (ADR 0019); null si fue en la de la deuda. */
+  paidAmount: number | null;
+  paidCurrency: Currency | null;
+  paidAt: string;
+  /** Si anotó un movimiento en «pago/cobro de deudas» (se borra junto con el pago). */
+  withMovement: boolean;
+};
+
+/** Los pagos vigentes de una deuda, del más reciente al más viejo. */
+export async function getDebtPayments(debtId: string): Promise<DebtPayment[]> {
+  const { data, error } = await supabase
+    .from("debt_payments")
+    .select("id, amount, currency, paid_amount, paid_currency, paid_at, transaction_id")
+    .eq("debt_id", debtId)
+    .is("deleted_at", null)
+    .order("paid_at", { ascending: false });
+  if (error) throw new Error(`No se pudieron leer los pagos: ${error.message}`);
+  return data.map((p) => ({
+    id: p.id,
+    amount: Number(p.amount),
+    currency: currency(p.currency),
+    paidAmount: p.paid_amount === null ? null : Number(p.paid_amount),
+    paidCurrency: p.paid_currency === null ? null : currency(p.paid_currency),
+    paidAt: p.paid_at,
+    withMovement: p.transaction_id !== null,
+  }));
 }
 
 export type EntryKind = "transaction" | "exchange" | "debt_payment" | "debt";

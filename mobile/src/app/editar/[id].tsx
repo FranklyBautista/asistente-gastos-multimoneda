@@ -7,8 +7,8 @@ import { FormError, Group } from "@/components/entry-form";
 import { Text, TextInput } from "@/components/text";
 import { Button, Card, Chip, Empty, ErrorState, Loading, styles } from "@/components/ui";
 import { categoryOptions, parseAmount, pickCategory } from "@/lib/edit";
-import { DEBT_LINKED_MESSAGE, editErrorMessage } from "@/lib/edit-errors";
-import { entryErrorMessage } from "@/lib/entry";
+import { editErrorMessage } from "@/lib/edit-errors";
+import { DEBT_PAYMENT_HINT, entryErrorMessage } from "@/lib/entry";
 import { CURRENCY_LABELS, formatDateTime, type Kind, KIND_LABELS } from "@/lib/format";
 import { useLinkedUser } from "@/lib/hooks";
 import {
@@ -26,7 +26,7 @@ import { colors } from "@/theme";
 /**
  * Edición de un movimiento con edit_transaction, como /movimientos/editar en la web: tipo,
  * monto, cuenta y categoría; y «Borrar» con delete_entry si se anotó por error (Fase 14). Los
- * pagos de deuda no se editan ni se borran desde aquí (debt_linked).
+ * pagos de deuda no se editan ni se borran desde aquí (debt_linked): se manda a su deuda.
  */
 export default function EditScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -51,9 +51,16 @@ export default function EditScreen() {
     body = <ErrorState onRetry={() => all.forEach((q) => void q.refetch())} />;
   } else if (!transaction.data) body = <Empty>Ese movimiento no existe o ya se deshizo.</Empty>;
   else if (transaction.data.debtLinked) {
+    const debtId = transaction.data.debtId;
     body = (
-      <Card>
-        <Text style={styles.body}>{DEBT_LINKED_MESSAGE}</Text>
+      <Card style={{ gap: 14 }}>
+        <Text style={styles.body}>{DEBT_PAYMENT_HINT}</Text>
+        {debtId ? (
+          <Button
+            label="Ver la deuda"
+            onPress={() => router.replace({ pathname: "/pagar/[id]", params: { id: debtId } })}
+          />
+        ) : null}
       </Card>
     );
   } else {
