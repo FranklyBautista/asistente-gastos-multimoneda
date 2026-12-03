@@ -1,5 +1,5 @@
 # Recorrido de punta a punta en Expo Go contra Supabase local: login → saldos → filtros →
-# edición → Perfil → cerrar sesión. Corre con .\tasks.ps1 mobile-e2e, que siembra el usuario
+# edición → registro manual (gasto y deuda, y borrarlos) → Perfil → cerrar sesión. Corre con .\tasks.ps1 mobile-e2e, que siembra el usuario
 # (e2e/datos.mjs), levanta Metro y al final comprueba en la base lo que cambió.
 appId: host.exp.exponent
 name: Recorrido completo de la app
@@ -53,6 +53,97 @@ env:
 - tapOn: "Inicio"
 - extendedWaitUntil:
     visible: "\\$485,00"
+    timeout: 15000
+
+# Registro manual (Fase 14): un gasto desde el «+» baja el consolidado (485 − 20)...
+- tapOn:
+    id: "nuevo"
+- tapOn: "Gasto"
+- extendedWaitUntil:
+    visible: "Nuevo gasto"
+    timeout: 15000
+- tapOn:
+    id: "nuevo-monto"
+- inputText: "20"
+- tapOn:
+    id: "nuevo-concepto"
+- inputText: "pasaje"
+- hideKeyboard
+- tapOn: "transporte"
+- scrollUntilVisible:
+    element: "Guardar gasto"
+- tapOn: "Guardar gasto"
+- extendedWaitUntil:
+    visible: "\\$465,00"
+    timeout: 15000
+
+# ...aparece en Movimientos (el filtro de gasto sigue puesto) y se borra desde su detalle.
+- tapOn: "Movimientos"
+- extendedWaitUntil:
+    visible: "pasaje"
+    timeout: 15000
+- tapOn: "pasaje"
+- extendedWaitUntil:
+    visible: "Borrar movimiento"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Borrar movimiento"
+- tapOn: "Borrar movimiento"
+- tapOn: "(?i)borrar"
+- extendedWaitUntil:
+    notVisible: "pasaje"
+    timeout: 15000
+- tapOn: "Inicio"
+- extendedWaitUntil:
+    visible: "\\$485,00"
+    timeout: 15000
+
+# Una deuda: se paga entera, el pago se borra (la deuda vuelve a pendiente) y se anula.
+- tapOn:
+    id: "nuevo"
+- tapOn: "Deuda"
+- extendedWaitUntil:
+    visible: "Nueva deuda"
+    timeout: 15000
+- tapOn:
+    id: "deuda-persona"
+- inputText: "Miguel"
+- tapOn:
+    id: "deuda-monto"
+- inputText: "20"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Guardar deuda"
+- tapOn: "Guardar deuda"
+- tapOn: "Deudas"
+- extendedWaitUntil:
+    visible: "Le debes 20,00 USD a Miguel"
+    timeout: 15000
+- tapOn: "Le debes 20,00 USD a Miguel.*"
+- extendedWaitUntil:
+    visible: "Guardar pago"
+    timeout: 15000
+- tapOn: "Guardar pago"
+- extendedWaitUntil:
+    visible: "La deuda quedó saldada."
+    timeout: 15000
+- tapOn: "(?i)ok"
+- assertVisible: "(?i).*liquidada"
+- tapOn: "Le debes 20,00 USD a Miguel.*"
+- extendedWaitUntil:
+    visible: "Esta deuda ya está saldada."
+    timeout: 15000
+- tapOn: "Borrar pago de 20,00 USD"
+- tapOn: "(?i)borrar"
+- extendedWaitUntil:
+    visible: "Anular deuda"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Anular deuda"
+- tapOn: "Anular deuda"
+- tapOn: "(?i)anular"
+- extendedWaitUntil:
+    visible: "Sin deudas.*"
     timeout: 15000
 
 # Perfil: la moneda por defecto cambia a Bs con update_preferences.

@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { deleteEntryAction } from "@/app/actions";
 import { EditTransactionForm } from "@/components/edit-transaction";
+import { DeleteButton } from "@/components/entry-forms";
 import { ChevronLeftIcon } from "@/components/icons";
 import { Empty, LinkBanner, Loading } from "@/components/panel";
 import { getAccounts, getCategories, getSession, getTransaction } from "@/lib/data";
-import { DEBT_LINKED_MESSAGE } from "@/lib/edit-errors";
+import { DEBT_PAYMENT_HINT } from "@/lib/entry";
 import { formatDateTime } from "@/lib/format";
 
 export const metadata = { title: "Editar movimiento · Asistente de gastos" };
@@ -39,7 +41,21 @@ async function Editor({ searchParams }: Pick<PageProps<"/movimientos/editar">, "
   const id = Array.isArray(raw) ? raw[0] : raw;
   const transaction = id && UUID.test(id) ? await getTransaction(id) : null;
   if (!transaction) return <Empty>Ese movimiento no existe o ya se deshizo.</Empty>;
-  if (transaction.debtLinked) return <Empty>{DEBT_LINKED_MESSAGE}</Empty>;
+  if (transaction.debtLinked) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Empty>{DEBT_PAYMENT_HINT}</Empty>
+        {transaction.debtId ? (
+          <Link
+            href={`/deudas/detalle?id=${transaction.debtId}`}
+            className="btn-accent grid h-12 place-items-center rounded-full px-6 font-bold"
+          >
+            Ver la deuda
+          </Link>
+        ) : null}
+      </div>
+    );
+  }
   const [accounts, categories] = await Promise.all([getAccounts(), getCategories()]);
 
   return (
@@ -52,6 +68,16 @@ async function Editor({ searchParams }: Pick<PageProps<"/movimientos/editar">, "
         accounts={accounts}
         categories={categories}
         dateLabel={formatDateTime(transaction.occurredAt, user.timezone)}
+      />
+      <DeleteButton
+        action={deleteEntryAction.bind(
+          null,
+          "transaction",
+          transaction.id,
+          "/movimientos?borrado=1",
+        )}
+        label="Borrar movimiento"
+        confirmText="¿Borrar este movimiento? Sale de tus saldos y de la lista."
       />
       <p className="text-center text-xs text-faint">
         Si cambias la moneda, el equivalente en USD se recalcula con la tasa de cuando lo anotaste.

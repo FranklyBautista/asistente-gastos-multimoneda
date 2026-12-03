@@ -39,6 +39,7 @@ const banesco: Balance = {
   balanceUsd: 25,
   rateSource: "bcv",
   rateStale: false,
+  rateFetchedAt: "2026-11-20T15:00:00Z",
   rateReplaced: null,
 };
 const month = { incomeUsd: 100, expensesUsd: 40 };

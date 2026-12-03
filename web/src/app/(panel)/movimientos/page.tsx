@@ -96,6 +96,8 @@ async function Transactions({ searchParams }: Pick<PageProps<"/movimientos">, "s
   const search = await searchParams;
   const { filters, page } = parseFilters(search);
   const edited = Number.parseInt(one(search.editado) ?? "", 10);
+  const added = one(search.anotado);
+  const deleted = one(search.borrado);
   const [{ rows, total }, categories] = await Promise.all([
     listTransactions(filters, page),
     getCategories(),
@@ -106,6 +108,22 @@ async function Transactions({ searchParams }: Pick<PageProps<"/movimientos">, "s
 
   return (
     <>
+      {added ? (
+        <p
+          role="status"
+          className="rounded-2xl border border-accent/25 bg-accent/10 px-4 py-3 text-sm font-semibold text-accent-soft"
+        >
+          {added === "income" ? "Ingreso anotado." : "Gasto anotado."}
+        </p>
+      ) : null}
+      {deleted ? (
+        <p
+          role="status"
+          className="rounded-2xl border border-accent/25 bg-accent/10 px-4 py-3 text-sm font-semibold text-accent-soft"
+        >
+          Movimiento borrado.
+        </p>
+      ) : null}
       {Number.isFinite(edited) ? (
         <p
           role="status"

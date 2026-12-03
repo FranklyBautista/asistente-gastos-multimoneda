@@ -1,6 +1,42 @@
 import Link from "next/link";
 
-import { ArrowInIcon, CategoryIcon, SendIcon } from "@/components/icons";
+import { ArrowInIcon, CategoryIcon, ChevronLeftIcon, SendIcon } from "@/components/icons";
+
+/** Encabezado de una pantalla interna: volver a la izquierda y el título al centro. */
+export function SubHeader({
+  back,
+  backLabel,
+  title,
+}: {
+  back: string;
+  backLabel: string;
+  title: string;
+}) {
+  return (
+    <header className="mx-auto grid w-full max-w-md grid-cols-[44px_1fr_44px] items-center">
+      <Link
+        href={back}
+        aria-label={backLabel}
+        className="grid size-11 place-items-center rounded-full bg-white/[0.08] hover:bg-white/[0.14]"
+      >
+        <ChevronLeftIcon />
+      </Link>
+      <h1 className="text-center text-[17px] font-bold">{title}</h1>
+    </header>
+  );
+}
+
+/** Aviso verde de «listo» arriba de una lista (anotado, borrado, pagado). */
+export function Notice({ children }: { children: React.ReactNode }) {
+  return (
+    <p
+      role="status"
+      className="rounded-2xl border border-accent/25 bg-accent/10 px-4 py-3 text-sm font-semibold text-accent-soft"
+    >
+      {children}
+    </p>
+  );
+}
 
 /** Lo que ve una cuenta web que todavía no está unida a Telegram. */
 export function LinkBanner() {

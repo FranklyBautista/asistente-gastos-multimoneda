@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 
-import { ArrowRightIcon, SendIcon } from "@/components/icons";
-import { Empty, LinkBanner, Loading } from "@/components/panel";
+import { deleteEntryAction } from "@/app/actions";
+import { DeleteButton } from "@/components/entry-forms";
+import { ArrowRightIcon, SendIcon, TrashIcon } from "@/components/icons";
+import { Empty, LinkBanner, Loading, Notice } from "@/components/panel";
 import { type ExchangeRow, getExchangeStats, getExchanges, getSession } from "@/lib/data";
 import {
   CURRENCY_LABELS,
@@ -14,12 +16,12 @@ import {
 
 export const metadata = { title: "Cambios · Asistente de gastos" };
 
-export default function ExchangesPage() {
+export default function ExchangesPage({ searchParams }: PageProps<"/cambios">) {
   return (
     <>
       <h1 className="text-[26px] font-extrabold tracking-tight">Cambios entre monedas</h1>
       <Suspense fallback={<Loading />}>
-        <Exchanges />
+        <Exchanges searchParams={searchParams} />
       </Suspense>
     </>
   );
@@ -34,15 +36,21 @@ function describeRate(rate: number, from: Currency, to: Currency): string {
   return `${formatRate(1 / rate)} ${CURRENCY_LABELS[from]} por ${CURRENCY_LABELS[to]}`;
 }
 
-async function Exchanges() {
+async function Exchanges({ searchParams }: Pick<PageProps<"/cambios">, "searchParams">) {
   const { user } = await getSession();
   if (!user) return <LinkBanner />;
   // La lista trae los últimos 200 cambios; el promedio sale de la base sobre todos.
-  const [exchanges, stats] = await Promise.all([getExchanges(), getExchangeStats()]);
+  const [exchanges, stats, search] = await Promise.all([
+    getExchanges(),
+    getExchangeStats(),
+    searchParams,
+  ]);
   const average = stats.average;
 
   return (
     <>
+      {search.anotado ? <Notice>Cambio anotado.</Notice> : null}
+      {search.borrado ? <Notice>Cambio borrado.</Notice> : null}
       {average !== null ? (
         <section
           aria-label="Diferencia promedio"
@@ -76,8 +84,8 @@ async function Exchanges() {
       <h2 className="text-[17px] font-bold">Historial</h2>
       {exchanges.length === 0 ? (
         <Empty>
-          Todavía no registraste cambios. En Telegram, escribe por ejemplo «cambié 50 usdt a bs a
-          985».
+          Todavía no registraste cambios. Anota uno con el botón + o en Telegram: «cambié 50 usdt a
+          bs a 985».
         </Empty>
       ) : (
         <ul className="flex flex-col gap-2.5" aria-label="Cambios">
@@ -88,7 +96,8 @@ async function Exchanges() {
       )}
       <p className="flex items-start gap-2 text-xs text-muted">
         <SendIcon className="mt-px size-4 flex-none" strokeWidth={1.8} />
-        Para anotar un cambio, escríbele al bot por ejemplo «cambié 50 usdt a bs a 985».
+        Para anotar un cambio, usa el botón + o escríbele al bot «cambié 50 usdt a bs a 985». El
+        botón de la papelera borra un cambio anotado por error.
       </p>
     </>
   );
@@ -96,6 +105,7 @@ async function Exchanges() {
 
 function ExchangeItem({ exchange: e, timeZone }: { exchange: ExchangeRow; timeZone: string }) {
   const diff = e.differencePct;
+  const summary = `${formatAmount(e.fromAmount, e.fromCurrency)} ${CURRENCY_LABELS[e.fromCurrency]} → ${formatAmount(e.toAmount, e.toCurrency)} ${CURRENCY_LABELS[e.toCurrency]}`;
   return (
     <li className="glass flex flex-col gap-2.5 rounded-[18px] px-4 py-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -134,8 +144,16 @@ function ExchangeItem({ exchange: e, timeZone }: { exchange: ExchangeRow; timeZo
             ? ` · referencia: ${describeRate(e.referenceRate, e.fromCurrency, e.toCurrency)}`
             : " · sin tasa de referencia"}
         </span>
-        <span className="text-faint">
+        <span className="flex items-center justify-between gap-3 text-faint">
           {formatDateTime(e.occurredAt, timeZone)} · {e.fromAccount} → {e.toAccount}
+          <DeleteButton
+            action={deleteEntryAction.bind(null, "exchange", e.id, "/cambios?borrado=1")}
+            label={`Borrar el cambio de ${summary}`}
+            confirmText={`¿Borrar el cambio de ${summary}? Sale de tus saldos y del historial.`}
+            className="grid size-9 flex-none place-items-center rounded-full bg-white/[0.08] text-muted hover:text-foreground disabled:opacity-60"
+          >
+            <TrashIcon className="size-4" />
+          </DeleteButton>
         </span>
       </div>
     </li>

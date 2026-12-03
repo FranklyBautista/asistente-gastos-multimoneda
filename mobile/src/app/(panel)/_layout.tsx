@@ -1,8 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Redirect, Tabs } from "expo-router";
 import type { ComponentProps } from "react";
-import type { ColorValue } from "react-native";
+import { type ColorValue, View } from "react-native";
 
+import { NewEntryButton } from "@/components/new-entry";
 import { Text } from "@/components/text";
 import { Loading } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -29,38 +30,44 @@ function TabLabel({ color, children }: { color: ColorValue; children: string }) 
   );
 }
 
-/** Las cinco secciones del panel; sin sesión, al login. */
+/** Las cinco secciones del panel y el «+» para anotar a mano; sin sesión, al login. */
 export default function PanelLayout() {
   const { session, loading } = useAuth();
   if (loading) return <Loading />;
   if (!session) return <Redirect href="/login" />;
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: "#181a20", borderTopColor: colors.line },
-        tabBarLabel: TabLabel,
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: "Inicio", tabBarIcon: icon("wallet-outline") }} />
-      <Tabs.Screen
-        name="movimientos"
-        options={{ title: "Movimientos", tabBarIcon: icon("list-outline") }}
-      />
-      <Tabs.Screen
-        name="graficas"
-        options={{ title: "Gráficas", tabBarIcon: icon("bar-chart-outline") }}
-      />
-      <Tabs.Screen
-        name="cambios"
-        options={{ title: "Cambios", tabBarIcon: icon("swap-horizontal-outline") }}
-      />
-      <Tabs.Screen
-        name="deudas"
-        options={{ title: "Deudas", tabBarIcon: icon("people-outline") }}
-      />
-    </Tabs>
+    <View style={{ flex: 1 }}>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: colors.accent,
+          tabBarInactiveTintColor: colors.muted,
+          tabBarStyle: { backgroundColor: "#181a20", borderTopColor: colors.line },
+          tabBarLabel: TabLabel,
+        }}
+      >
+        <Tabs.Screen
+          name="index"
+          options={{ title: "Inicio", tabBarIcon: icon("wallet-outline") }}
+        />
+        <Tabs.Screen
+          name="movimientos"
+          options={{ title: "Movimientos", tabBarIcon: icon("list-outline") }}
+        />
+        <Tabs.Screen
+          name="graficas"
+          options={{ title: "Gráficas", tabBarIcon: icon("bar-chart-outline") }}
+        />
+        <Tabs.Screen
+          name="cambios"
+          options={{ title: "Cambios", tabBarIcon: icon("swap-horizontal-outline") }}
+        />
+        <Tabs.Screen
+          name="deudas"
+          options={{ title: "Deudas", tabBarIcon: icon("people-outline") }}
+        />
+      </Tabs>
+      <NewEntryButton />
+    </View>
   );
 }

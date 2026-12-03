@@ -119,9 +119,45 @@ async function verificar() {
   if (user.default_currency !== "VES") {
     fallos.push(`la moneda por defecto es ${user.default_currency}, no VES`);
   }
+
+  // Registro manual (Fase 14): el gasto, la deuda, su pago y el movimiento del pago quedan
+  // anotados y borrados, nunca a medias.
+  const { data: pasaje } = await admin
+    .from("transactions")
+    .select("amount, deleted_at")
+    .eq("user_id", user.id)
+    .eq("description", "pasaje");
+  if (pasaje?.length !== 1 || Number(pasaje[0].amount) !== 20 || !pasaje[0].deleted_at) {
+    fallos.push(`el gasto «pasaje» no quedó anotado y borrado: ${JSON.stringify(pasaje)}`);
+  }
+  const { data: debts } = await admin
+    .from("debts")
+    .select("id, counterparty, cancelled_at")
+    .eq("user_id", user.id);
+  if (debts?.length !== 1 || debts[0].counterparty !== "Miguel" || !debts[0].cancelled_at) {
+    fallos.push(`la deuda con Miguel no quedó anulada: ${JSON.stringify(debts)}`);
+  } else {
+    const { data: payments } = await admin
+      .from("debt_payments")
+      .select("deleted_at, transaction_id")
+      .eq("debt_id", debts[0].id);
+    const { data: moves } = await admin
+      .from("transactions")
+      .select("deleted_at")
+      .eq("user_id", user.id)
+      .eq("description", "deuda con Miguel");
+    if (payments?.length !== 1 || !payments[0].deleted_at || !payments[0].transaction_id) {
+      fallos.push(`el pago no quedó con movimiento y borrado: ${JSON.stringify(payments)}`);
+    }
+    if (moves?.length !== 1 || !moves[0].deleted_at) {
+      fallos.push(`el movimiento del pago no se borró con él: ${JSON.stringify(moves)}`);
+    }
+  }
   if (fallos.length)
     throw new Error(`La base no quedó como se esperaba:\n- ${fallos.join("\n- ")}`);
-  console.log("La base quedó bien: monto editado, corrección guardada y moneda por defecto en Bs.");
+  console.log(
+    "La base quedó bien: monto editado, corrección guardada, moneda por defecto en Bs, y gasto, deuda y pago anotados y borrados.",
+  );
 }
 
 async function borrar() {

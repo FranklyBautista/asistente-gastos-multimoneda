@@ -4,20 +4,21 @@ El panel web en el bolsillo: saldos y consolidado en USD, movimientos, cambios e
 
 **Descarga:** [APK para Android](https://github.com/FranklyBautista/asistente-gastos-multimoneda/releases/download/mobile-v1.1.0/asistente-gastos.apk) (arm64; en el teléfono hay que permitir instalar apps de fuentes desconocidas). Entra con la misma cuenta que la web, vinculada con `/vincular` en el bot.
 
-## Estado (Fase 13)
+## Estado (Fases 13 y 14)
 
-| Hecho                                                                                                  | Pendiente |
-| ------------------------------------------------------------------------------------------------------ | --------- |
-| Login, registro (el correo de confirmación abre la app) y vinculación con el código de `/vincular`     |           |
-| Sesión en el llavero del teléfono (`expo-secure-store`, en trozos)                                     |           |
-| Inicio: consolidado en USD, mes en curso y saldos por cuenta · sin conexión (cifrado en el llavero)    |           |
-| Movimientos paginados con filtros de moneda, tipo, categoría y fecha · edición (no los pagos de deuda) |           |
-| Historial de cambios y deudas (liquidadas tachadas)                                                    |           |
-| Gráficas: categoría, semanas y bolívar (Victory Native 42 + Skia)                                      |
-| Bloqueo con huella, rostro o PIN al abrir y tras 30 s en segundo plano (Perfil)                        |
-| Colchón en días y topes del mes en Inicio (Fase 12)                                                    |           |
-| Pruebas con Jest y CI `mobile.yml` · E2E con Maestro · APK con EAS                                     |           |
-| Plus Jakarta Sans, ícono y splash con Material Symbols y texto que crece con la letra del teléfono     |           |
+| Hecho                                                                                                                                                                                                                | Pendiente |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| Login, registro (el correo de confirmación abre la app) y vinculación con el código de `/vincular`                                                                                                                   |           |
+| Sesión en el llavero del teléfono (`expo-secure-store`, en trozos)                                                                                                                                                   |           |
+| Inicio: consolidado en USD, mes en curso y saldos por cuenta · sin conexión (cifrado en el llavero)                                                                                                                  |           |
+| Movimientos paginados con filtros de moneda, tipo, categoría y fecha · edición (no los pagos de deuda)                                                                                                               |           |
+| Historial de cambios y deudas (liquidadas tachadas)                                                                                                                                                                  |           |
+| Gráficas: categoría, semanas y bolívar (Victory Native 42 + Skia)                                                                                                                                                    |
+| Bloqueo con huella, rostro o PIN al abrir y tras 30 s en segundo plano (Perfil)                                                                                                                                      |
+| Colchón en días y topes del mes en Inicio (Fase 12)                                                                                                                                                                  |           |
+| Pruebas con Jest y CI `mobile.yml` · E2E con Maestro · APK con EAS                                                                                                                                                   |           |
+| Plus Jakarta Sans, ícono y splash con Material Symbols y texto que crece con la letra del teléfono                                                                                                                   |           |
+| Registro manual (Fase 14): «+» con gasto, ingreso, cambio y deuda · pagar, borrar pagos y anular deudas · borrar movimientos y cambios · aviso de tasa vieja ([ADR 0021](../docs/decisions/0021-registro-manual.md)) |           |
 
 ## Desarrollo
 
@@ -34,7 +35,7 @@ copy mobile\.env.example mobile\.env.local   # y pon la URL y la llave publicabl
 
 ## Pruebas de punta a punta (Maestro)
 
-`.maestro/recorrido.yaml` recorre la app en Expo Go como una persona: login → saldos de Inicio → Movimientos con el filtro de tipo → edición de un monto → Inicio recalculado → moneda por defecto en Perfil → cerrar sesión.
+`.maestro/recorrido.yaml` recorre la app en Expo Go como una persona: login → saldos de Inicio → Movimientos con el filtro de tipo → edición de un monto → Inicio recalculado → registro manual (un gasto que se anota y se borra; una deuda que se paga, cuyo pago se borra y que se anula) → moneda por defecto en Perfil → cerrar sesión.
 
 ```powershell
 .\tasks.ps1 db-up        # la prueba usa Supabase LOCAL, nunca la nube
@@ -42,17 +43,19 @@ copy mobile\.env.example mobile\.env.local   # y pon la URL y la llave publicabl
 ```
 
 - Requiere [Maestro](https://docs.maestro.dev) (en el `PATH` o en `%USERPROFILE%\.maestro`), Java 17+ y un emulador o teléfono con Expo Go. Con varios conectados, `$env:MAESTRO_DEVICE = 'emulator-5556'` elige cuál.
-- `e2e/datos.mjs` crea un usuario vinculado con dos movimientos en USD (sin tasas, así los montos son exactos), comprueba después en la base el monto editado, su corrección y la moneda por defecto, y al final lo borra aunque la prueba falle.
+- `e2e/datos.mjs` crea un usuario vinculado con dos movimientos en USD (sin tasas, así los montos son exactos). Después comprueba en la base el monto editado, su corrección, la moneda por defecto y que el gasto, la deuda, el pago y su movimiento quedaron anotados y borrados. Al final borra el usuario aunque la prueba falle.
 - Metro se levanta con `EXPO_PUBLIC_SUPABASE_URL` apuntando a la base local, que pisa a `.env.local` solo para esa corrida; `adb reverse` lleva el 8082 y el puerto de Supabase al teléfono.
-- Los campos que Maestro toca por id tienen `testID` (`login-correo`, `login-contrasena`, `editar-monto`).
+- Lo que Maestro toca por id tiene `testID` (`login-correo`, `login-contrasena`, `editar-monto`, `nuevo`, `nuevo-monto`, `nuevo-concepto`, `deuda-persona`, `deuda-monto`).
+- Si falla con «Maestro Android driver did not start up in time», desinstala `dev.mobile.maestro` y `dev.mobile.maestro.test` del emulador (`adb uninstall …`) y vuelve a correrlo: Maestro los reinstala.
 
 ## Copias de la web
 
-`src/lib/format.ts`, `src/lib/link-errors.ts` y `src/lib/database.types.ts` son copias exactas de los archivos de `web/src/lib/`. La prueba `parity-test.ts` falla si se separan. Cuando cambie el original (por ejemplo, al regenerar los tipos tras una migración), cópialo:
+`src/lib/format.ts`, `src/lib/link-errors.ts`, `src/lib/edit-errors.ts`, `src/lib/habits.ts`, `src/lib/entry.ts` y `src/lib/database.types.ts` son copias exactas de los archivos de `web/src/lib/`. La prueba `parity-test.ts` falla si se separan. Cuando cambie el original (por ejemplo, al regenerar los tipos tras una migración), cópialo:
 
 ```powershell
 copy web\src\lib\format.ts mobile\src\lib\format.ts
 copy web\src\lib\link-errors.ts mobile\src\lib\link-errors.ts
+copy web\src\lib\entry.ts mobile\src\lib\entry.ts
 copy web\src\lib\supabase\database.types.ts mobile\src\lib\database.types.ts
 ```
 

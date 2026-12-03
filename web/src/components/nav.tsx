@@ -13,10 +13,7 @@ const LINKS = [
   { href: "/deudas", label: "Deudas", Icon: LedgerIcon },
 ] as const;
 
-/** Usuario del bot (sin @) para el botón de anotar; sin él, el botón no aparece. */
-const BOT = process.env.NEXT_PUBLIC_TELEGRAM_BOT?.replace(/^@/, "");
-
-/** Barra flotante de abajo: las cinco secciones, con su nombre, y el atajo para anotar en Telegram. */
+/** Barra flotante de abajo: las cinco secciones, con su nombre, y el «+» para anotar a mano. */
 export function PanelNav() {
   const path = usePathname();
   return (
@@ -47,18 +44,14 @@ export function PanelNav() {
             );
           })}
         </nav>
-        {BOT ? (
-          <a
-            href={`https://t.me/${BOT}`}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Anotar en Telegram"
-            title="Anotar en Telegram"
-            className="grid size-16 flex-none place-items-center rounded-full bg-[linear-gradient(140deg,#eaecef,#eaecef)] text-on-accent shadow-[0_10px_30px_-6px_rgba(0,0,0,.6)]"
-          >
-            <PlusIcon className="size-6" strokeWidth={2.2} />
-          </a>
-        ) : null}
+        <Link
+          href="/nuevo"
+          aria-label="Anotar"
+          title="Anotar"
+          className="grid size-16 flex-none place-items-center rounded-full bg-[linear-gradient(140deg,#eaecef,#eaecef)] text-on-accent shadow-[0_10px_30px_-6px_rgba(0,0,0,.6)]"
+        >
+          <PlusIcon className="size-6" strokeWidth={2.2} />
+        </Link>
       </div>
     </div>
   );

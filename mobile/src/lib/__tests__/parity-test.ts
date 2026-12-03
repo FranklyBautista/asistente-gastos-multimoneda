@@ -10,6 +10,7 @@ const COPIES: [mobile: string, web: string][] = [
   ["src/lib/link-errors.ts", "../web/src/lib/link-errors.ts"],
   ["src/lib/edit-errors.ts", "../web/src/lib/edit-errors.ts"],
   ["src/lib/habits.ts", "../web/src/lib/habits.ts"],
+  ["src/lib/entry.ts", "../web/src/lib/entry.ts"],
   ["src/lib/database.types.ts", "../web/src/lib/supabase/database.types.ts"],
 ];
 

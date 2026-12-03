@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { View } from "react-native";
+import { router } from "expo-router";
+import { Pressable, View } from "react-native";
 
 import { Text } from "@/components/text";
 import { Card, Empty, ErrorState, LinkBanner, Loading, Screen, styles } from "@/components/ui";
@@ -8,7 +9,10 @@ import { useLinkedUser } from "@/lib/hooks";
 import { type DebtRow, type DebtTotal, getDebtTotals, getDebts } from "@/lib/queries";
 import { colors } from "@/theme";
 
-/** Pendientes arriba y liquidadas tachadas al final, desde debt_balances. */
+/**
+ * Pendientes arriba y liquidadas tachadas al final, desde debt_balances. Un toque abre la deuda
+ * para pagarla o anularla (pagar/[id], Fase 14).
+ */
 export default function DebtsScreen() {
   const user = useLinkedUser();
   const debts = useQuery({ queryKey: ["debts"], queryFn: getDebts, enabled: Boolean(user.data) });
@@ -26,7 +30,11 @@ export default function DebtsScreen() {
   else if (user.isError || debts.isError || totals.isError) body = <ErrorState onRetry={refresh} />;
   else if (!user.data) body = <LinkBanner />;
   else if (!debts.data?.length) {
-    body = <Empty>Sin deudas. Anota una en Telegram: «le debo 20 dólares a Miguel».</Empty>;
+    body = (
+      <Empty>
+        Sin deudas. Anota una con el botón + o en Telegram: «le debo 20 dólares a Miguel».
+      </Empty>
+    );
   } else {
     const pending = debts.data.filter((d) => d.status !== "settled");
     const settled = debts.data.filter((d) => d.status === "settled");
@@ -87,7 +95,13 @@ function DebtItem({ d, timeZone }: { d: DebtRow; timeZone: string }) {
       ? `Le debes ${money} a ${d.counterparty}`
       : `${d.counterparty} te debe ${money}`;
   return (
-    <View style={styles.row} accessibilityLabel={done ? `${who}, liquidada` : who}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={done ? `${who}, liquidada` : who}
+      accessibilityHint={done ? "Abre la deuda" : "Abre la deuda para pagarla o anularla"}
+      onPress={() => router.push({ pathname: "/pagar/[id]", params: { id: d.id } })}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+    >
       <Text
         style={[
           styles.body,
@@ -116,6 +130,6 @@ function DebtItem({ d, timeZone }: { d: DebtRow; timeZone: string }) {
               : "Pendiente"}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }

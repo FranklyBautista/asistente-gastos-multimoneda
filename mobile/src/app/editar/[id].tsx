@@ -1,17 +1,20 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Alert, ScrollView, View } from "react-native";
 
+import { FormError, Group } from "@/components/entry-form";
 import { Text, TextInput } from "@/components/text";
 import { Button, Card, Chip, Empty, ErrorState, Loading, styles } from "@/components/ui";
 import { categoryOptions, parseAmount, pickCategory } from "@/lib/edit";
-import { DEBT_LINKED_MESSAGE, editErrorMessage } from "@/lib/edit-errors";
+import { editErrorMessage } from "@/lib/edit-errors";
+import { DEBT_PAYMENT_HINT, entryErrorMessage } from "@/lib/entry";
 import { CURRENCY_LABELS, formatDateTime, type Kind, KIND_LABELS } from "@/lib/format";
 import { useLinkedUser } from "@/lib/hooks";
 import {
   type Account,
   type Category,
+  deleteEntry,
   type EditableTransaction,
   editTransaction,
   getAccounts,
@@ -22,7 +25,8 @@ import { colors } from "@/theme";
 
 /**
  * Edición de un movimiento con edit_transaction, como /movimientos/editar en la web: tipo,
- * monto, cuenta y categoría. Los pagos de deuda no se editan (debt_linked).
+ * monto, cuenta y categoría; y «Borrar» con delete_entry si se anotó por error (Fase 14). Los
+ * pagos de deuda no se editan ni se borran desde aquí (debt_linked): se manda a su deuda.
  */
 export default function EditScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -47,9 +51,16 @@ export default function EditScreen() {
     body = <ErrorState onRetry={() => all.forEach((q) => void q.refetch())} />;
   } else if (!transaction.data) body = <Empty>Ese movimiento no existe o ya se deshizo.</Empty>;
   else if (transaction.data.debtLinked) {
+    const debtId = transaction.data.debtId;
     body = (
-      <Card>
-        <Text style={styles.body}>{DEBT_LINKED_MESSAGE}</Text>
+      <Card style={{ gap: 14 }}>
+        <Text style={styles.body}>{DEBT_PAYMENT_HINT}</Text>
+        {debtId ? (
+          <Button
+            label="Ver la deuda"
+            onPress={() => router.replace({ pathname: "/pagar/[id]", params: { id: debtId } })}
+          />
+        ) : null}
       </Card>
     );
   } else {
@@ -118,6 +129,29 @@ function EditForm({
     }
   }
 
+  function confirmDelete() {
+    Alert.alert("¿Borrar este movimiento?", "Sale de tus saldos y de la lista.", [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: "Borrar",
+        style: "destructive",
+        onPress: async () => {
+          setBusy(true);
+          setError(null);
+          try {
+            await deleteEntry("transaction", transaction.id);
+            await queryClient.invalidateQueries();
+            router.back();
+          } catch (e) {
+            setError(entryErrorMessage(e instanceof Error ? e.message : undefined));
+          } finally {
+            setBusy(false);
+          }
+        },
+      },
+    ]);
+  }
+
   return (
     <View style={{ gap: 18 }}>
       <View style={{ gap: 2 }}>
@@ -169,25 +203,13 @@ function EditForm({
         ))}
       </Group>
 
-      {error ? (
-        <Text style={styles.error} accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+      <FormError error={error} />
       <Button label={busy ? "Guardando…" : "Guardar cambios"} onPress={save} disabled={busy} />
+      <Button label="Borrar movimiento" variant="ghost" onPress={confirmDelete} disabled={busy} />
       <Text style={[styles.faint, { textAlign: "center" }]}>
         Si cambias la moneda, el equivalente en USD se recalcula con la tasa de cuando lo anotaste.
         Cada cambio queda como corrección y el bot lo usa como ejemplo.
       </Text>
-    </View>
-  );
-}
-
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <View style={{ gap: 8 }}>
-      <Text style={styles.label}>{title}</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{children}</View>
     </View>
   );
 }
