@@ -64,6 +64,22 @@ export function entryErrorMessage(message: string | undefined): string {
     : "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.";
 }
 
+// ---- Avance de una deuda ----
+
+export type DebtProgress = { paid: number; pct: number };
+
+/**
+ * Cuánto se pagó (o cobró) de una deuda y su porcentaje para la barra de avance. El 100 % es
+ * solo para la saldada: con algo pendiente se queda en 99 % como mucho, y un pago chico no
+ * se ve como 0 %.
+ */
+export function debtProgress(amount: number, remaining: number): DebtProgress {
+  const paid = Math.max(0, amount - Math.max(0, remaining));
+  if (remaining <= 0 || amount <= 0) return { paid, pct: 100 };
+  const pct = Math.round((paid / amount) * 100);
+  return { paid, pct: paid > 0 ? Math.min(99, Math.max(1, pct)) : 0 };
+}
+
 // ---- Fecha ----
 
 /** Atajos de fecha; «otra» abre un campo DD/MM/AAAA. */

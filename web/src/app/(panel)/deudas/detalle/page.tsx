@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { deleteEntryAction } from "@/app/actions";
+import { DebtProgressBar } from "@/components/debt-progress";
 import { DeleteButton, PayDebtForm } from "@/components/entry-forms";
 import { TrashIcon } from "@/components/icons";
 import { Card, Empty, LinkBanner, Loading, Notice, SubHeader } from "@/components/panel";
@@ -80,6 +81,7 @@ async function Debt({ searchParams }: Pick<PageProps<"/deudas/detalle">, "search
               ? `Quedan ${money(debt.remaining, debt)}`
               : "Pendiente"}
         </p>
+        <DebtProgressBar debt={debt} />
       </Card>
 
       {debt.status !== "settled" ? (

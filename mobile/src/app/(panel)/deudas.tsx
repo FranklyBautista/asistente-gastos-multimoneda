@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Pressable, View } from "react-native";
 
+import { DebtProgressBar } from "@/components/debt-progress";
 import { Text } from "@/components/text";
 import { Card, Empty, ErrorState, LinkBanner, Loading, Screen, styles } from "@/components/ui";
 import { CURRENCY_LABELS, formatAmount, formatDateTime } from "@/lib/format";
@@ -112,6 +113,7 @@ function DebtItem({ d, timeZone }: { d: DebtRow; timeZone: string }) {
         {who}
       </Text>
       {d.description ? <Text style={styles.muted}>{d.description}</Text> : null}
+      <DebtProgressBar debt={d} />
       {/* Con letra grande, el dato de la derecha baja a la línea siguiente en vez de salirse. */}
       <View
         style={{

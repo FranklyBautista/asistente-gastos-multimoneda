@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 
+import { DebtProgressBar } from "@/components/debt-progress";
 import { AmountField, FormError, Group, RateWarning } from "@/components/entry-form";
 import { Text } from "@/components/text";
 import {
@@ -93,9 +94,10 @@ function DebtSummary({ debt }: { debt: DebtRow }) {
       ? `Le debes ${money(debt.amount, debt)} a ${debt.counterparty}`
       : `${debt.counterparty} te debe ${money(debt.amount, debt)}`;
   return (
-    <Card style={{ gap: 4 }}>
+    <Card style={{ gap: 8 }}>
       <Text style={styles.subtitle}>{who}</Text>
       {debt.description ? <Text style={styles.muted}>{debt.description}</Text> : null}
+      <DebtProgressBar debt={debt} />
       {debt.status === "partial" ? (
         <Text style={{ color: colors.warn, fontWeight: "700" }}>
           Quedan {money(debt.remaining, debt)}
