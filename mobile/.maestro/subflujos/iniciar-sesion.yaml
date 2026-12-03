@@ -1,6 +1,7 @@
 # Inicia sesión con el usuario que sembró e2e/datos.mjs (EMAIL y PASSWORD los pasa mobile-e2e).
 appId: host.exp.exponent
 ---
+- runFlow: cerrar-aviso-contrasena.yaml
 # «Asistente de gastos» sale en el login y en el menú de desarrollo de Expo Go, que se abre
 # solo la primera vez tras borrar sus datos y tapa la pantalla: si aparece, se cierra.
 - extendedWaitUntil:
@@ -13,7 +14,7 @@ appId: host.exp.exponent
     commands:
       - back
 - extendedWaitUntil:
-    visible: "Inicia sesión"
+    visible: "Inicia sesión para ver tus finanzas."
     timeout: 15000
 - tapOn:
     id: "login-correo"
@@ -23,3 +24,5 @@ appId: host.exp.exponent
 - inputText: ${PASSWORD}
 - hideKeyboard
 - tapOn: "Entrar"
+- waitForAnimationToEnd
+- runFlow: cerrar-aviso-contrasena.yaml

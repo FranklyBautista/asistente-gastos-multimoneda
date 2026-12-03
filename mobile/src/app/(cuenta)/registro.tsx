@@ -1,10 +1,10 @@
 import * as Linking from "expo-linking";
 import { Link } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, View } from "react-native";
 
+import { AuthField, AuthShell } from "@/components/auth";
 import { Text } from "@/components/text";
-import { Button, Field, Screen, styles } from "@/components/ui";
+import { Button, styles } from "@/components/ui";
 import { AUTH_CALLBACK_PATH } from "@/lib/auth-callback";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
@@ -39,46 +39,50 @@ export default function SignUpScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    <AuthShell
+      eyebrow="Asistente de gastos"
+      title={"Crea tu\ncuenta"}
+      subtitle="Bs, pesos, dólares y USDT en un solo lugar, siempre con su valor en dólares."
+      footer={
+        <Link href="/login" style={[styles.muted, { textAlign: "center", padding: 12 }]}>
+          ¿Ya tienes cuenta?{" "}
+          <Text style={{ color: colors.accent, fontWeight: "700" }}>Inicia sesión</Text>
+        </Link>
+      }
     >
-      <Screen title="Crea tu cuenta" subtitle="Asistente de gastos" profile={false}>
-        <View style={{ gap: 14 }}>
-          <Field
-            label="Correo"
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            textContentType="emailAddress"
-          />
-          <Field
-            label="Contraseña (mínimo 8 caracteres)"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoComplete="new-password"
-            textContentType="newPassword"
-            onSubmitEditing={signUp}
-          />
-          {error ? (
-            <Text style={styles.error} accessibilityLiveRegion="polite">
-              {error}
-            </Text>
-          ) : null}
-          {notice ? (
-            <Text style={styles.notice} accessibilityLiveRegion="polite">
-              {notice}
-            </Text>
-          ) : null}
-          <Button label={busy ? "Creando…" : "Crear cuenta"} onPress={signUp} disabled={busy} />
-          <Link href="/login" style={[styles.muted, { textAlign: "center", padding: 12 }]}>
-            ¿Ya tienes cuenta? <Text style={{ color: colors.accent }}>Inicia sesión</Text>
-          </Link>
-        </View>
-      </Screen>
-    </KeyboardAvoidingView>
+      <AuthField
+        icon="mail-outline"
+        label="Correo"
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        autoComplete="email"
+        keyboardType="email-address"
+        textContentType="emailAddress"
+        returnKeyType="next"
+      />
+      <AuthField
+        icon="lock-closed-outline"
+        label="Contraseña (mínimo 8 caracteres)"
+        secure
+        value={password}
+        onChangeText={setPassword}
+        autoComplete="new-password"
+        textContentType="newPassword"
+        returnKeyType="go"
+        onSubmitEditing={signUp}
+      />
+      {error ? (
+        <Text style={styles.error} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
+      {notice ? (
+        <Text style={styles.notice} accessibilityLiveRegion="polite">
+          {notice}
+        </Text>
+      ) : null}
+      <Button label={busy ? "Creando…" : "Crear cuenta"} onPress={signUp} disabled={busy} />
+    </AuthShell>
   );
 }
