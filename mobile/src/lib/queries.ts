@@ -330,6 +330,8 @@ export async function editTransaction(edit: {
   amount: number;
   accountId: string;
   categoryId: string;
+  /** El concepto nuevo; sin él la base lo deja como está (migración 20261204120000). */
+  description?: string;
 }): Promise<number> {
   const { data, error } = await supabase.rpc("edit_transaction", {
     p_id: edit.id,
@@ -337,6 +339,7 @@ export async function editTransaction(edit: {
     p_amount: edit.amount,
     p_account_id: edit.accountId,
     p_category_id: edit.categoryId,
+    p_description: edit.description,
   });
   if (error) throw new Error(error.message);
   return data;

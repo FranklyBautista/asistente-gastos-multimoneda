@@ -90,6 +90,22 @@ export function EditTransactionForm({
         </fieldset>
       </section>
 
+      <label
+        className={`${field} flex flex-col gap-0.5 px-4 py-2.5 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent`}
+      >
+        <span className="text-xs text-muted">Concepto</span>
+        <input
+          name="description"
+          defaultValue={transaction.description ?? ""}
+          maxLength={200}
+          required
+          placeholder="almuerzo, pasaje, sueldo…"
+          className="h-7 bg-transparent text-sm font-semibold outline-none placeholder:text-faint"
+        />
+      </label>
+      {/* Fuera de la etiqueta: si no, «Concepto» nombraría también a este campo oculto. */}
+      <input type="hidden" name="originalDescription" value={transaction.description ?? ""} />
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className={`${field} flex flex-col gap-0.5 px-4 py-2.5`}>
           <span className="text-xs text-muted">Fecha</span>

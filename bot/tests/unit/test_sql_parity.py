@@ -1,11 +1,13 @@
 """Reglas del bot que la base repite para el registro manual desde la app (Fase 14).
 
-create_transaction no pasa por Python: si una lista cambia aquí y no en la migración, la app
-aceptaría conceptos que el bot rechaza (o al revés).
+create_transaction y edit_transaction no pasan por Python: si una lista cambia aquí y no en la
+migración, la app aceptaría conceptos que el bot rechaza (o al revés).
 """
 
 import re
 from pathlib import Path
+
+import pytest
 
 from gastos.domain.transaction import GENERIC_CONCEPTS
 
@@ -24,8 +26,10 @@ def _latest_function_body(name: str) -> str:
     return bodies[-1]
 
 
-def test_create_transaction_rechaza_los_mismos_conceptos_genericos() -> None:
-    body = _latest_function_body("create_transaction")
+@pytest.mark.parametrize("function", ["create_transaction", "edit_transaction"])
+def test_la_base_rechaza_los_mismos_conceptos_genericos(function: str) -> None:
+    # edit_transaction los revisa al corregir el concepto (migración 20261204120000).
+    body = _latest_function_body(function)
     in_list = re.search(r"lower\(v_description\) in \((.*?)\)", body, re.S)
     assert in_list is not None
     sql_concepts = set(re.findall(r"'([^']*)'", in_list.group(1)))

@@ -45,6 +45,7 @@ async function createBotUserWithCode() {
     currency: "USD",
     kind: "income",
     amount: 150,
+    description: "sueldo",
     usd_per_unit: 1,
     rate_source: "pivot",
     amount_usd: 150,

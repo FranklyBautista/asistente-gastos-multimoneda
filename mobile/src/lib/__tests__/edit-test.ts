@@ -1,4 +1,4 @@
-import { categoryOptions, parseAmount, pickCategory } from "../edit";
+import { categoryOptions, conceptChange, parseAmount, pickCategory } from "../edit";
 import { editErrorMessage } from "../edit-errors";
 import type { Category } from "../queries";
 
@@ -40,4 +40,24 @@ test("los errores de la base se traducen igual que en la web", () => {
   expect(editErrorMessage("P0001: debt_linked")).toMatch(/pago de una deuda/);
   expect(editErrorMessage("rate_unavailable")).toMatch(/tasa/);
   expect(editErrorMessage("algo raro")).toBe("No se pudo guardar. Inténtalo de nuevo.");
+});
+
+describe("conceptChange", () => {
+  test("sin cambios no se manda, aunque sea uno viejo genérico", () => {
+    expect(conceptChange("almuerzo", "almuerzo")).toBeUndefined();
+    expect(conceptChange("gasto", "  gasto ")).toBeUndefined();
+  });
+
+  test("un concepto nuevo va limpio", () => {
+    expect(conceptChange("gasto", "  almuerzo   con  Ana ")).toBe("almuerzo con Ana");
+    expect(conceptChange(null, "pasaje")).toBe("pasaje");
+  });
+
+  test("vacío es null: el concepto es obligatorio", () => {
+    expect(conceptChange("almuerzo", "   ")).toBeNull();
+  });
+
+  test("el mensaje de la base para un concepto genérico", () => {
+    expect(editErrorMessage("missing_concept")).toMatch(/Escribe en qué fue/);
+  });
 });

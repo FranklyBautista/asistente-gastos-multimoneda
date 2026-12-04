@@ -101,6 +101,17 @@ test("gasto, cambio y deuda a mano, y borrar lo anotado", async ({ page }) => {
   const balance = page.getByRole("region", { name: "Saldo en USD" });
   await expect(balance).toContainText("Antes0,00");
   await expect(balance).toContainText("Después-12,50 USD");
+
+  // Corregir el concepto: vacío o genérico no se acepta; uno real se guarda.
+  const concept = page.getByLabel("Concepto");
+  await expect(concept).toHaveValue("pasaje");
+  await concept.fill("ingreso");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(page.getByText(/Escribe en qué fue/)).toBeVisible();
+  await concept.fill("pasaje en bus");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(page).toHaveURL(/\/movimientos\?editado=1/);
+  await page.getByRole("link", { name: /pasaje en bus/ }).click();
   await page.getByRole("button", { name: "Borrar movimiento" }).click();
   await expect(page).toHaveURL(/\/movimientos\?borrado=1/);
   await expect(page.getByRole("link", { name: /pasaje/ })).toHaveCount(0);

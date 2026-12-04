@@ -3,6 +3,9 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(9);
+-- Desde 20261204120000 todo movimiento lleva concepto. Los de prueba que no lo necesitan
+-- toman este por defecto (se revierte con la prueba).
+alter table transactions alter column description set default 'movimiento de prueba';
 
 insert into users (id, telegram_id, display_name) values
   ('00000000-0000-0000-0000-0000000000a1', 13001, 'Ana'),
