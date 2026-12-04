@@ -58,6 +58,13 @@ test("los totales vienen de la base y las liquidadas van al final, tachadas", as
   expect(screen.getByText(/^1\.030,00/)).toBeTruthy();
   expect(screen.getByText("Rosa te debe 20,00 Bs")).toBeTruthy();
   expect(screen.getByText("Quedan 10,00")).toBeTruthy();
+  // La barra de avance: lo pagado de cada deuda; lo que te deben se cuenta como cobrado.
+  expect(screen.getByText("Pagado 20,00 de 30,00 USD · 67 %")).toBeTruthy();
+  expect(screen.getByLabelText("Pagado 20,00 de 30,00 USD, 67 %").props.accessibilityValue).toEqual(
+    { min: 0, max: 100, now: 67 },
+  );
+  expect(screen.getByText("Cobrado 0,00 de 20,00 Bs · 0 %")).toBeTruthy();
+  expect(screen.getByText("Pagado 20,00 de 20,00 USD · 100 %")).toBeTruthy();
   const items = screen.getAllByLabelText(/Le debes|te debe/);
   expect(items.at(-1)?.props.accessibilityLabel).toBe("Le debes 20,00 USD a Ana, liquidada");
 });

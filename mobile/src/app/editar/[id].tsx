@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
 
+import { BalanceAroundCard } from "@/components/balance-around";
 import { FormError, Group } from "@/components/entry-form";
 import { Text, TextInput } from "@/components/text";
 import { Button, Card, Chip, Empty, ErrorState, Loading, styles } from "@/components/ui";
@@ -18,6 +19,7 @@ import {
   type EditableTransaction,
   editTransaction,
   getAccounts,
+  getBalanceAround,
   getCategories,
   getTransaction,
 } from "@/lib/queries";
@@ -44,6 +46,14 @@ export default function EditScreen() {
     staleTime: Infinity,
   });
   const all = [transaction, accounts, categories];
+  // El saldo antes y después es un extra: si falla, el resto de la pantalla sigue.
+  const balance = useQuery({
+    queryKey: ["balance-around", id],
+    queryFn: () => getBalanceAround(id),
+    enabled: Boolean(id),
+    staleTime: 0,
+  });
+  const balanceCard = balance.data ? <BalanceAroundCard balance={balance.data} /> : null;
 
   let body;
   if (all.some((q) => q.isPending)) body = <Loading />;
@@ -53,15 +63,18 @@ export default function EditScreen() {
   else if (transaction.data.debtLinked) {
     const debtId = transaction.data.debtId;
     body = (
-      <Card style={{ gap: 14 }}>
-        <Text style={styles.body}>{DEBT_PAYMENT_HINT}</Text>
-        {debtId ? (
-          <Button
-            label="Ver la deuda"
-            onPress={() => router.replace({ pathname: "/pagar/[id]", params: { id: debtId } })}
-          />
-        ) : null}
-      </Card>
+      <>
+        {balanceCard}
+        <Card style={{ gap: 14 }}>
+          <Text style={styles.body}>{DEBT_PAYMENT_HINT}</Text>
+          {debtId ? (
+            <Button
+              label="Ver la deuda"
+              onPress={() => router.replace({ pathname: "/pagar/[id]", params: { id: debtId } })}
+            />
+          ) : null}
+        </Card>
+      </>
     );
   } else {
     body = (
@@ -73,6 +86,7 @@ export default function EditScreen() {
           transaction.data.occurredAt,
           user.data?.timezone ?? "America/Caracas",
         )}
+        balanceCard={balanceCard}
       />
     );
   }
@@ -93,11 +107,14 @@ function EditForm({
   accounts,
   categories,
   dateLabel,
+  balanceCard,
 }: {
   transaction: EditableTransaction;
   accounts: Account[];
   categories: Category[];
   dateLabel: string;
+  /** El apartado «Saldo en Bs: antes → después», debajo de la fecha. */
+  balanceCard?: React.ReactNode;
 }) {
   const queryClient = useQueryClient();
   const [kind, setKind] = useState<Kind>(transaction.kind);
@@ -160,6 +177,7 @@ function EditForm({
         ) : null}
         <Text style={styles.faint}>{dateLabel}</Text>
       </View>
+      {balanceCard}
 
       <Group title="Tipo">
         {(Object.keys(KIND_LABELS) as Kind[]).map((k) => (

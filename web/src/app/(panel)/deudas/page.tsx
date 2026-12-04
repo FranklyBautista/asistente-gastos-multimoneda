@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { DebtProgressBar } from "@/components/debt-progress";
 import { SendIcon } from "@/components/icons";
 import { Chip, Empty, LinkBanner, Loading, Notice } from "@/components/panel";
 import {
@@ -266,6 +267,7 @@ function DebtItem({ debt: d, timeZone }: { debt: DebtRow; timeZone: string }) {
             {done && d.lastPaidAt ? ` · pagada el ${formatDateTime(d.lastPaidAt, timeZone)}` : ""}
           </span>
         </div>
+        <DebtProgressBar debt={d} />
       </Link>
     </li>
   );

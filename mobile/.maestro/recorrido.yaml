@@ -162,6 +162,6 @@ env:
     element: "Cerrar sesión"
 - tapOn: "Cerrar sesión"
 - extendedWaitUntil:
-    visible: "Inicia sesión"
+    visible: "Inicia sesión para ver tus finanzas."
     timeout: 15000
 - assertNotVisible: "Perfil"

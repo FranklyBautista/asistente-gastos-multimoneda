@@ -1,5 +1,6 @@
 import {
   dayToOccurredAt,
+  debtProgress,
   ENTRY_ERRORS,
   entryErrorMessage,
   isEntryType,
@@ -123,6 +124,19 @@ describe("dayToOccurredAt (el selector de fecha de la web)", () => {
     });
     expect(dayToOccurredAt("", tz, NOW)).toMatchObject({ ok: false });
     expect(dayToOccurredAt("2026-13-40", tz, NOW)).toMatchObject({ ok: false });
+  });
+});
+
+describe("debtProgress", () => {
+  test("lo pagado y su porcentaje", () => {
+    expect(debtProgress(30, 10)).toEqual({ paid: 20, pct: 67 });
+    expect(debtProgress(20, 20)).toEqual({ paid: 0, pct: 0 });
+  });
+
+  test("solo la saldada llega a 100 % y un pago chico no se ve como 0 %", () => {
+    expect(debtProgress(20, 0)).toEqual({ paid: 20, pct: 100 });
+    expect(debtProgress(1000, 1)).toEqual({ paid: 999, pct: 99 });
+    expect(debtProgress(1000, 999)).toEqual({ paid: 1, pct: 1 });
   });
 });
 

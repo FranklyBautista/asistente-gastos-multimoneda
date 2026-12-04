@@ -1,9 +1,9 @@
 import { Link, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, View } from "react-native";
 
+import { AuthField, AuthShell } from "@/components/auth";
 import { Text } from "@/components/text";
-import { Button, Field, Screen, styles } from "@/components/ui";
+import { Button, styles } from "@/components/ui";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { supabase } from "@/lib/supabase";
 import { colors } from "@/theme";
@@ -30,49 +30,53 @@ export default function LoginScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    <AuthShell
+      eyebrow="Asistente de gastos"
+      title={"¡Hola de\nnuevo!"}
+      subtitle="Inicia sesión para ver tus finanzas."
+      footer={
+        <Link href="/registro" style={[styles.muted, { textAlign: "center", padding: 12 }]}>
+          ¿No tienes cuenta?{" "}
+          <Text style={{ color: colors.accent, fontWeight: "700" }}>Regístrate</Text>
+        </Link>
+      }
     >
-      <Screen title="Inicia sesión" subtitle="Asistente de gastos" profile={false}>
-        <View style={{ gap: 14 }}>
-          {callbackError === "confirmacion" ? (
-            <Text style={styles.error} accessibilityRole="alert">
-              No se pudo confirmar el correo: el enlace venció o se abrió en otro dispositivo.
-              Inicia sesión; si te lo pide, vuelve a registrarte para recibir un correo nuevo.
-            </Text>
-          ) : null}
-          <Field
-            label="Correo"
-            testID="login-correo"
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            textContentType="emailAddress"
-          />
-          <Field
-            label="Contraseña"
-            testID="login-contrasena"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoComplete="current-password"
-            textContentType="password"
-            onSubmitEditing={signIn}
-          />
-          {error ? (
-            <Text style={styles.error} accessibilityLiveRegion="polite">
-              {error}
-            </Text>
-          ) : null}
-          <Button label={busy ? "Entrando…" : "Entrar"} onPress={signIn} disabled={busy} />
-          <Link href="/registro" style={[styles.muted, { textAlign: "center", padding: 12 }]}>
-            ¿No tienes cuenta? <Text style={{ color: colors.accent }}>Regístrate</Text>
-          </Link>
-        </View>
-      </Screen>
-    </KeyboardAvoidingView>
+      {callbackError === "confirmacion" ? (
+        <Text style={styles.error} accessibilityRole="alert">
+          No se pudo confirmar el correo: el enlace venció o se abrió en otro dispositivo. Inicia
+          sesión; si te lo pide, vuelve a registrarte para recibir un correo nuevo.
+        </Text>
+      ) : null}
+      <AuthField
+        icon="mail-outline"
+        label="Correo"
+        testID="login-correo"
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        autoComplete="email"
+        keyboardType="email-address"
+        textContentType="emailAddress"
+        returnKeyType="next"
+      />
+      <AuthField
+        icon="lock-closed-outline"
+        label="Contraseña"
+        secure
+        testID="login-contrasena"
+        value={password}
+        onChangeText={setPassword}
+        autoComplete="current-password"
+        textContentType="password"
+        returnKeyType="go"
+        onSubmitEditing={signIn}
+      />
+      {error ? (
+        <Text style={styles.error} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
+      <Button label={busy ? "Entrando…" : "Entrar"} onPress={signIn} disabled={busy} />
+    </AuthShell>
   );
 }

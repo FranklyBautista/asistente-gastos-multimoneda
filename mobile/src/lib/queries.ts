@@ -285,6 +285,27 @@ export async function getTransaction(id: string): Promise<EditableTransaction | 
   };
 }
 
+/** Saldo de la moneda del movimiento justo antes y justo después de él. */
+export type BalanceAround = { currency: Currency; before: number; after: number };
+
+/**
+ * `balance_around_transaction` (migración 20261202120000): suma las cuentas de esa moneda que
+ * se ven en Inicio. null si el movimiento no existe, se borró o es de otra persona.
+ */
+export async function getBalanceAround(id: string): Promise<BalanceAround | null> {
+  const { data, error } = await supabase
+    .rpc("balance_around_transaction", { p_id: id })
+    .maybeSingle();
+  if (error) throw new Error(`No se pudo leer el saldo: ${error.message}`);
+  return data
+    ? {
+        currency: currency(data.currency),
+        before: Number(data.balance_before),
+        after: Number(data.balance_after),
+      }
+    : null;
+}
+
 export type Account = { id: string; name: string; currency: Currency };
 
 export async function getAccounts(): Promise<Account[]> {

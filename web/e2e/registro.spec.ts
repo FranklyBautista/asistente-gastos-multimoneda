@@ -97,6 +97,10 @@ test("gasto, cambio y deuda a mano, y borrar lo anotado", async ({ page }) => {
 
   // Borrarlo desde su edición.
   await page.getByRole("link", { name: /pasaje/ }).click();
+  // El detalle dice cuánto había en dólares antes del gasto y cuánto quedó.
+  const balance = page.getByRole("region", { name: "Saldo en USD" });
+  await expect(balance).toContainText("Antes0,00");
+  await expect(balance).toContainText("Después-12,50 USD");
   await page.getByRole("button", { name: "Borrar movimiento" }).click();
   await expect(page).toHaveURL(/\/movimientos\?borrado=1/);
   await expect(page.getByRole("link", { name: /pasaje/ })).toHaveCount(0);

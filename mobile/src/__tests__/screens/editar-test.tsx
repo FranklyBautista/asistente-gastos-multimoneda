@@ -9,6 +9,7 @@ import {
   editTransaction,
   type EditableTransaction,
   getAccounts,
+  getBalanceAround,
   getCategories,
   getLinkedUser,
   getTransaction,
@@ -23,6 +24,7 @@ jest.mock("@/lib/queries", () => ({
   ...jest.requireActual("@/lib/queries"),
   getLinkedUser: jest.fn(),
   getTransaction: jest.fn(),
+  getBalanceAround: jest.fn(),
   getAccounts: jest.fn(),
   getCategories: jest.fn(),
   editTransaction: jest.fn(),
@@ -47,6 +49,7 @@ beforeEach(() => {
   jest.mocked(useLocalSearchParams).mockReturnValue({ id: "tx1" });
   jest.mocked(getLinkedUser).mockResolvedValue(fakeLinkedUser());
   jest.mocked(getTransaction).mockResolvedValue(lunch);
+  jest.mocked(getBalanceAround).mockResolvedValue(null);
   jest.mocked(getAccounts).mockResolvedValue([
     { id: "usd", name: "Efectivo USD", currency: "USD" },
     { id: "ves", name: "Banco Bs", currency: "VES" },
@@ -151,4 +154,20 @@ test("borra el movimiento después de confirmar y vuelve atrás", async () => {
   await buttons.find((b) => b.text === "Borrar")!.onPress!();
   expect(deleteEntry).toHaveBeenCalledWith("transaction", "tx1");
   expect(router.back).toHaveBeenCalled();
+});
+
+test("muestra el saldo de la moneda antes y después del movimiento", async () => {
+  jest.mocked(getBalanceAround).mockResolvedValue({ currency: "USD", before: 500, after: 485 });
+  await renderScreen(<EditScreen />);
+
+  expect(await screen.findByText("Saldo en USD")).toBeTruthy();
+  expect(screen.getByLabelText("Saldo en USD: antes 500,00, después 485,00")).toBeTruthy();
+});
+
+test("si el saldo no carga, el resto del detalle se ve igual", async () => {
+  jest.mocked(getBalanceAround).mockRejectedValue(new Error("sin red"));
+  await renderScreen(<EditScreen />);
+
+  expect(await screen.findByText("almuerzo")).toBeTruthy();
+  expect(screen.queryByText(/Saldo en/)).toBeNull();
 });

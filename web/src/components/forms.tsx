@@ -7,10 +7,13 @@ import { useActionState, useLayoutEffect, useRef, useState } from "react";
 import { type FormState, redeemCode, signIn, signUp } from "@/app/actions";
 import { KeyIcon, LockIcon, MailIcon } from "@/components/icons";
 
-/** Campo en píldora: ícono, etiqueta solo para lectores y el input. */
+/**
+ * Campo como en la referencia de diseño (y la app): caja redondeada con ícono, etiqueta solo
+ * para lectores y el input; el borde se aclara en el campo activo.
+ */
 const pill =
-  "flex h-[52px] items-center gap-2.5 rounded-full border border-line bg-field pr-1.5 pl-4 " +
-  "text-muted focus-within:border-accent has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 " +
+  "flex h-14 items-center gap-3 rounded-[18px] border border-line bg-[#181a20] pr-2 pl-[18px] " +
+  "text-faint focus-within:border-muted focus-within:text-foreground has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 " +
   "has-[input:focus-visible]:outline-accent";
 const input =
   "h-full min-w-0 flex-1 bg-transparent text-[15px] font-medium text-foreground outline-none " +
@@ -87,22 +90,22 @@ function AuthFormFields({ mode }: { mode: "login" | "registro" }) {
   }, []);
   return (
     <>
-      <form action={action} className={card}>
+      <form action={action} className="flex flex-col gap-3.5">
         <label className={pill}>
-          <MailIcon className="size-[18px] flex-none" strokeWidth={1.8} />
+          <MailIcon className="size-5 flex-none" strokeWidth={1.8} />
           <span className="sr-only">Correo</span>
           <input
             className={input}
             name="email"
             type="email"
             autoComplete="email"
-            placeholder="tu@correo.com"
+            placeholder="Correo"
             required
             inputMode="email"
           />
         </label>
         <div className={pill}>
-          <LockIcon className="size-[18px] flex-none" strokeWidth={1.8} />
+          <LockIcon className="size-5 flex-none" strokeWidth={1.8} />
           <label htmlFor={`clave-${mode}`} className="sr-only">
             Contraseña
           </label>
@@ -124,7 +127,8 @@ function AuthFormFields({ mode }: { mode: "login" | "registro" }) {
             onClick={() => setVisible((v) => !v)}
             className="grid size-11 flex-none place-items-center rounded-full text-muted hover:text-foreground"
           >
-            <EyeIcon open={visible} />
+            {/* Como en la app: oculta se ve el ojo abierto (la acción es «ver»). */}
+            <EyeIcon open={!visible} />
           </button>
         </div>
         <Feedback state={state} />
@@ -132,12 +136,12 @@ function AuthFormFields({ mode }: { mode: "login" | "registro" }) {
           {pending ? "Un momento…" : isLogin ? "Entrar" : "Crear cuenta"}
         </button>
       </form>
-      <p className="mt-auto flex items-center justify-between gap-4 text-[13px] text-muted">
+      <p className="mt-auto flex items-center justify-center gap-1.5 text-sm text-muted">
         {isLogin ? (
           <>
             ¿No tienes cuenta?
             <Link className="flex min-h-11 items-center font-bold text-accent" href="/registro">
-              Créala aquí
+              Regístrate
             </Link>
           </>
         ) : (

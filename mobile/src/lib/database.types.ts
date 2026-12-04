@@ -422,6 +422,11 @@ isOneToOne: false
             "app_user_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"balance_around_transaction":
+{ Args: { "p_id": string }; Returns: {
+              "balance_after": number,"balance_before": number,"currency": string
+            }[]
+                           },
 "bolivar_rates":
 { Args: { "p_days"?: number }; Returns: {
               "day": string,"source": string,"usd_per_unit": number

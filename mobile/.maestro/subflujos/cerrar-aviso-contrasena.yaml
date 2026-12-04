@@ -1,0 +1,10 @@
+# Android puede ofrecer guardar la contraseña en Google Password Manager después de entrar (el
+# login parece uno de verdad desde el rediseño). El aviso es del sistema: tapa la app y sigue
+# abierto aunque Maestro limpie Expo Go, así que se cierra al empezar y después de entrar.
+appId: host.exp.exponent
+---
+- runFlow:
+    when:
+      visible: "Not now"
+    commands:
+      - tapOn: "Not now"

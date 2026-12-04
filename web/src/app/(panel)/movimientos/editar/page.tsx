@@ -2,11 +2,18 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { deleteEntryAction } from "@/app/actions";
+import { BalanceAroundCard } from "@/components/balance-around";
 import { EditTransactionForm } from "@/components/edit-transaction";
 import { DeleteButton } from "@/components/entry-forms";
 import { ChevronLeftIcon } from "@/components/icons";
 import { Empty, LinkBanner, Loading } from "@/components/panel";
-import { getAccounts, getCategories, getSession, getTransaction } from "@/lib/data";
+import {
+  getAccounts,
+  getBalanceAround,
+  getCategories,
+  getSession,
+  getTransaction,
+} from "@/lib/data";
 import { DEBT_PAYMENT_HINT } from "@/lib/entry";
 import { formatDateTime } from "@/lib/format";
 
@@ -41,9 +48,13 @@ async function Editor({ searchParams }: Pick<PageProps<"/movimientos/editar">, "
   const id = Array.isArray(raw) ? raw[0] : raw;
   const transaction = id && UUID.test(id) ? await getTransaction(id) : null;
   if (!transaction) return <Empty>Ese movimiento no existe o ya se deshizo.</Empty>;
+  // El saldo antes y después es un extra: si falla, el resto del detalle se ve igual.
+  const balance = await getBalanceAround(transaction.id).catch(() => null);
+  const balanceCard = balance ? <BalanceAroundCard balance={balance} /> : null;
   if (transaction.debtLinked) {
     return (
       <div className="flex flex-col gap-3">
+        {balanceCard}
         <Empty>{DEBT_PAYMENT_HINT}</Empty>
         {transaction.debtId ? (
           <Link
@@ -63,6 +74,7 @@ async function Editor({ searchParams }: Pick<PageProps<"/movimientos/editar">, "
       {transaction.description ? (
         <p className="-mt-1 text-center text-sm text-muted">{transaction.description}</p>
       ) : null}
+      {balanceCard}
       <EditTransactionForm
         transaction={transaction}
         accounts={accounts}
