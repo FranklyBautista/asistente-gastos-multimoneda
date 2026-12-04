@@ -126,7 +126,7 @@ async function nav(page: Page, name: string) {
 
 test("saldos, movimientos con edición, gráficas y cambios", async ({ page }) => {
   await page.goto("/login");
-  await onPage(page, /\/login$/, "Iniciar sesión");
+  await onPage(page, /\/login$/, "¡Hola de nuevo!");
   await shown(page.getByLabel("Correo")).fill(email);
   await shown(page.getByLabel("Contraseña")).fill(password);
   await shown(page.getByRole("button", { name: "Entrar" })).click();

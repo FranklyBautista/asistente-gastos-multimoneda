@@ -1,18 +1,22 @@
 import { Suspense } from "react";
 
+import { AuthHero } from "@/components/auth-hero";
 import { AuthForm } from "@/components/forms";
 
 export const metadata = { title: "Iniciar sesión · Asistente de gastos" };
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <section className="flex flex-1 flex-col gap-6">
-      <header className="flex flex-col items-center gap-2 text-center">
-        <h1 className="text-[28px] font-extrabold tracking-tight">Iniciar sesión</h1>
-        <p className="max-w-72 text-sm text-muted">
-          Mira en un solo lugar lo que anotas en Telegram.
-        </p>
-      </header>
+    <section className="flex flex-1 flex-col gap-7">
+      <AuthHero
+        title={
+          <>
+            ¡Hola de <br />
+            nuevo!
+          </>
+        }
+        subtitle="Inicia sesión para ver tus finanzas."
+      />
       <Suspense fallback={null}>
         <CallbackError searchParams={searchParams} />
       </Suspense>

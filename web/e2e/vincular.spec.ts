@@ -74,11 +74,11 @@ test("crear cuenta, vincular con Telegram y ver los saldos", async ({ page }) =>
   await page.goto("/");
   await expect(page).toHaveURL(/\/descargar$/);
   await shown(page.getByRole("link", { name: "Entrar" })).click();
-  await onPage(page, /\/login$/, "Iniciar sesión");
+  await onPage(page, /\/login$/, "¡Hola de nuevo!");
 
   // Registro (en local no hay confirmación de correo).
-  await shown(page.getByRole("link", { name: "Créala aquí" })).click();
-  await onPage(page, /\/registro$/, "Crear cuenta");
+  await shown(page.getByRole("link", { name: "Regístrate" })).click();
+  await onPage(page, /\/registro$/, "Crea tu cuenta");
   await fillCredentials(page, password);
   await shown(page.getByRole("button", { name: "Crear cuenta" })).click();
   await onPage(page, /\/$/, "Tus finanzas");
@@ -102,7 +102,7 @@ test("crear cuenta, vincular con Telegram y ver los saldos", async ({ page }) =>
 
   // Cerrar sesión y volver a entrar.
   await shown(page.getByRole("button", { name: "Cerrar sesión" })).click();
-  await onPage(page, /\/login$/, "Iniciar sesión");
+  await onPage(page, /\/login$/, "¡Hola de nuevo!");
   await fillCredentials(page, password);
   await shown(page.getByRole("button", { name: "Entrar" })).click();
   await onPage(page, /\/$/, "Tus finanzas");
@@ -111,7 +111,7 @@ test("crear cuenta, vincular con Telegram y ver los saldos", async ({ page }) =>
 
 test("una contraseña equivocada muestra un error claro", async ({ page }) => {
   await page.goto("/login");
-  await onPage(page, /\/login$/, "Iniciar sesión");
+  await onPage(page, /\/login$/, "¡Hola de nuevo!");
   await fillCredentials(page, "incorrecta");
   await shown(page.getByRole("button", { name: "Entrar" })).click();
   await expect(formAlert(page)).toHaveText("Correo o contraseña incorrectos.");
