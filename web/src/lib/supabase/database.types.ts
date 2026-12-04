@@ -294,14 +294,14 @@ isOneToOne: false
                   ]
                 },"users": {
                   Row: {
-                    "auth_user_id": string | null,"context_replies": boolean,"created_at": string,"default_currency": string,"display_name": string | null,"id": string,"onboarded_at": string | null,"telegram_id": number,"timezone": string,"ves_rate_source": string
+                    "auth_user_id": string | null,"context_replies": boolean,"created_at": string,"default_currency": string,"display_name": string | null,"id": string,"is_demo": boolean,"onboarded_at": string | null,"telegram_id": number,"timezone": string,"ves_rate_source": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "auth_user_id"?: string | null,"context_replies"?: boolean,"created_at"?: string,"default_currency"?: string,"display_name"?: string | null,"id"?: string,"onboarded_at"?: string | null,"telegram_id": number,"timezone"?: string,"ves_rate_source"?: string
+                    "auth_user_id"?: string | null,"context_replies"?: boolean,"created_at"?: string,"default_currency"?: string,"display_name"?: string | null,"id"?: string,"is_demo"?: boolean,"onboarded_at"?: string | null,"telegram_id": number,"timezone"?: string,"ves_rate_source"?: string
                   }
                   Update: {
-                    "auth_user_id"?: string | null,"context_replies"?: boolean,"created_at"?: string,"default_currency"?: string,"display_name"?: string | null,"id"?: string,"onboarded_at"?: string | null,"telegram_id"?: number,"timezone"?: string,"ves_rate_source"?: string
+                    "auth_user_id"?: string | null,"context_replies"?: boolean,"created_at"?: string,"default_currency"?: string,"display_name"?: string | null,"id"?: string,"is_demo"?: boolean,"onboarded_at"?: string | null,"telegram_id"?: number,"timezone"?: string,"ves_rate_source"?: string
                   }
                   Relationships: [
                     
@@ -446,6 +446,9 @@ isOneToOne: false
 { Args: { "p_account_id": string,"p_amount": number,"p_category_id": string,"p_description": string,"p_kind": string,"p_occurred_at"?: string }; Returns: {
               "amount_usd": number,"id": string,"occurred_at": string,"rate_fetched_at": string,"rate_replaced": string,"rate_source": string,"rate_stale": boolean
             }[]
+                           },
+"delete_my_account":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "delete_entry":
 { Args: { "p_id": string,"p_kind": string }; Returns: number

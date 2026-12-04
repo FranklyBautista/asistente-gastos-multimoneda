@@ -19,6 +19,22 @@ test("se ve sin sesión y el botón apunta al APK del release", async ({ page })
   await expect(page.getByRole("heading", { name: "Cómo instalarla" })).toBeVisible();
 });
 
+test("la política de privacidad se ve sin sesión y se enlaza desde el pie", async ({ page }) => {
+  await page.goto("/descargar");
+  await page.getByRole("link", { name: "Privacidad" }).click();
+  await expect(page).toHaveURL(/\/privacidad$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacidad");
+  await expect(page.getByRole("heading", { name: "Cómo borrar tu cuenta" })).toBeVisible();
+});
+
+test("robots.txt deja indexar solo las páginas públicas", async ({ request }) => {
+  const res = await request.get("/robots.txt");
+  expect(res.status()).toBe(200);
+  const body = await res.text();
+  expect(body).toContain("Allow: /descargar");
+  expect(body).toContain("Disallow: /");
+});
+
 test("la raíz sin sesión lleva a la página pública y otra ruta del panel al login", async ({
   page,
 }) => {

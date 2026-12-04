@@ -1,5 +1,7 @@
+import Link from "next/link";
+
 import { signOut } from "@/app/actions";
-import { LogoutIcon, WalletIcon } from "@/components/icons";
+import { KeyIcon, LogoutIcon, WalletIcon } from "@/components/icons";
 import { PanelNav } from "@/components/nav";
 
 /** Panel: barra de arriba con la marca y la sesión, contenido al centro y menú flotante abajo. */
@@ -13,15 +15,25 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
           </span>
           Asistente de gastos
         </span>
-        <form action={signOut}>
-          <button
-            title="Cerrar sesión"
+        <div className="flex items-center gap-2">
+          <Link
+            href="/cuenta"
+            title="Tu cuenta"
             className="glass flex h-11 min-w-11 items-center justify-center gap-2 rounded-full text-[13px] font-semibold whitespace-nowrap text-muted hover:text-foreground sm:px-4"
           >
-            <LogoutIcon className="size-4" />
-            <span className="max-sm:sr-only">Cerrar sesión</span>
-          </button>
-        </form>
+            <KeyIcon className="size-4" />
+            <span className="max-sm:sr-only">Tu cuenta</span>
+          </Link>
+          <form action={signOut}>
+            <button
+              title="Cerrar sesión"
+              className="glass flex h-11 min-w-11 items-center justify-center gap-2 rounded-full text-[13px] font-semibold whitespace-nowrap text-muted hover:text-foreground sm:px-4"
+            >
+              <LogoutIcon className="size-4" />
+              <span className="max-sm:sr-only">Cerrar sesión</span>
+            </button>
+          </form>
+        </div>
       </header>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-5 pt-6 pb-32 sm:px-6">
         {children}

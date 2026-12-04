@@ -19,6 +19,8 @@ export type LinkedUser = {
   timezone: string;
   vesRateSource: string;
   defaultCurrency: Currency;
+  /** La cuenta demo de /descargar: no se puede borrar y se restaura cada hora. */
+  isDemo: boolean;
 };
 export type Session = { email: string; user: LinkedUser | null };
 
@@ -34,7 +36,7 @@ export const getSession = cache(async (): Promise<Session> => {
 
   const { data: user, error } = await supabase
     .from("users")
-    .select("display_name, timezone, ves_rate_source, default_currency")
+    .select("display_name, timezone, ves_rate_source, default_currency, is_demo")
     .maybeSingle();
   if (error) throw new Error(`No se pudo leer el usuario: ${error.message}`);
   return {
@@ -45,6 +47,7 @@ export const getSession = cache(async (): Promise<Session> => {
           timezone: user.timezone,
           vesRateSource: user.ves_rate_source,
           defaultCurrency: isCurrency(user.default_currency) ? user.default_currency : "USD",
+          isDemo: user.is_demo,
         }
       : null,
   };

@@ -1,8 +1,10 @@
-import { fireEvent, screen } from "@testing-library/react-native";
+import { act, fireEvent, screen } from "@testing-library/react-native";
+import { Alert, type AlertButton } from "react-native";
 
 import ProfileScreen from "@/app/perfil";
 import { useAuth } from "@/lib/auth";
-import { getLinkedUser, type LinkedUser, updatePreferences } from "@/lib/queries";
+import { deleteMyAccount, getLinkedUser, type LinkedUser, updatePreferences } from "@/lib/queries";
+import { supabase } from "@/lib/supabase";
 import { renderScreen } from "@/test-utils";
 
 jest.mock("@/lib/supabase", () => ({ supabase: { auth: { signOut: jest.fn() } } }));
@@ -17,6 +19,7 @@ jest.mock("@/lib/queries", () => ({
   ...jest.requireActual("@/lib/queries"),
   getLinkedUser: jest.fn(),
   updatePreferences: jest.fn(),
+  deleteMyAccount: jest.fn(),
 }));
 
 const ANA: LinkedUser = {
@@ -26,6 +29,7 @@ const ANA: LinkedUser = {
   defaultCurrency: "USD",
   contextReplies: true,
   createdAt: "2026-10-05T15:00:00Z",
+  isDemo: false,
 };
 
 function signedIn() {
@@ -94,4 +98,58 @@ test("sin vínculo con Telegram pide vincular en vez de mostrar preferencias", a
 
   expect(await screen.findByText("Vincula tu cuenta de Telegram")).toBeTruthy();
   expect(screen.queryByText("Preferencias")).toBeNull();
+});
+
+/** Toca «Borrar mi cuenta» y acepta la confirmación del sistema. */
+async function confirmDeletion() {
+  jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  await fireEvent.press(await screen.findByRole("button", { name: "Borrar mi cuenta" }));
+  const buttons = jest.mocked(Alert.alert).mock.calls[0][2] as AlertButton[];
+  const destroy = buttons.find((b) => b.style === "destructive");
+  await act(async () => {
+    await destroy?.onPress?.();
+  });
+}
+
+test("borrar la cuenta pide confirmación, la borra y cierra la sesión en el teléfono", async () => {
+  jest.mocked(getLinkedUser).mockResolvedValue(ANA);
+  jest.mocked(deleteMyAccount).mockResolvedValue();
+  await renderScreen(<ProfileScreen />);
+
+  await confirmDeletion();
+
+  expect(jest.mocked(Alert.alert).mock.calls[0][0]).toBe("¿Borrar tu cuenta?");
+  expect(deleteMyAccount).toHaveBeenCalledTimes(1);
+  expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+});
+
+test("si la base no deja borrar, avisa y no cierra la sesión", async () => {
+  jest.mocked(getLinkedUser).mockResolvedValue(ANA);
+  jest.mocked(deleteMyAccount).mockRejectedValue(new Error("demo_account"));
+  await renderScreen(<ProfileScreen />);
+
+  await confirmDeletion();
+
+  expect(
+    await screen.findByText("La cuenta demo no se puede borrar: se restaura sola cada hora."),
+  ).toBeTruthy();
+  expect(supabase.auth.signOut).not.toHaveBeenCalled();
+});
+
+test("en la cuenta demo no hay botón para borrarla", async () => {
+  jest.mocked(getLinkedUser).mockResolvedValue({ ...ANA, isDemo: true });
+  await renderScreen(<ProfileScreen />);
+
+  expect(await screen.findByText(/La cuenta demo no se puede borrar/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Borrar mi cuenta" })).toBeNull();
+});
+
+test("una cuenta sin vincular también se puede borrar", async () => {
+  jest.mocked(getLinkedUser).mockResolvedValue(null);
+  jest.mocked(deleteMyAccount).mockResolvedValue();
+  await renderScreen(<ProfileScreen />);
+
+  await confirmDeletion();
+
+  expect(deleteMyAccount).toHaveBeenCalledTimes(1);
 });

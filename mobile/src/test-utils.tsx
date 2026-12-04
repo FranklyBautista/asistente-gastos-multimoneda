@@ -31,6 +31,7 @@ export function fakeLinkedUser(overrides: Partial<LinkedUser> = {}): LinkedUser 
     defaultCurrency: "USD",
     contextReplies: true,
     createdAt: "2026-10-05T15:00:00Z",
+    isDemo: false,
     ...overrides,
   };
 }

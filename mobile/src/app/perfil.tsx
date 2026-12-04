@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Redirect } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 
 import { Text } from "@/components/text";
 import { Button, Card, ErrorState, LinkBanner, Loading, styles } from "@/components/ui";
@@ -17,13 +17,13 @@ import {
   TIMEZONE_OPTIONS,
   timezoneLabel,
 } from "@/lib/preferences";
-import { type LinkedUser, updatePreferences } from "@/lib/queries";
+import { deleteMyAccount, type LinkedUser, updatePreferences } from "@/lib/queries";
 import { supabase } from "@/lib/supabase";
 import { colors, radius } from "@/theme";
 
 /**
  * Todo lo de la cuenta en un lugar: quién eres, el vínculo con Telegram, las preferencias que
- * usa el bot, el bloqueo de la app y cerrar sesión. Las preferencias se guardan con la función
+ * usa el bot, el bloqueo de la app, cerrar sesión y borrar la cuenta. Las preferencias se guardan con la función
  * update_preferences: la app no escribe la tabla `users` directamente (ADR 0012).
  */
 export default function ProfileScreen() {
@@ -68,6 +68,9 @@ export default function ProfileScreen() {
 
       <AppLockCard />
       <Button label="Cerrar sesión" variant="ghost" onPress={() => void supabase.auth.signOut()} />
+      {user.isSuccess ? (
+        <DeleteAccountCard linked={user.data !== null} demo={user.data?.isDemo ?? false} />
+      ) : null}
     </ScrollView>
   );
 }
@@ -323,6 +326,15 @@ function AppLockCard() {
 }
 
 const local = StyleSheet.create({
+  dangerButton: {
+    minHeight: 52,
+    borderRadius: radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 20,
+    backgroundColor: colors.danger,
+  },
+  dangerText: { fontSize: 15, fontWeight: "700", color: "#ffffff" },
   avatar: {
     width: 72,
     height: 72,
@@ -359,3 +371,76 @@ const local = StyleSheet.create({
   },
   optionDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
 });
+
+/**
+ * Borrar la cuenta (Fase 15): se lleva el usuario del bot con todo lo suyo y la cuenta de
+ * Auth. Pide confirmación porque no se puede deshacer; al terminar cierra la sesión solo en
+ * el teléfono (en Auth ya no existe), lo que también borra lo guardado del Inicio.
+ */
+function DeleteAccountCard({ linked, demo }: { linked: boolean; demo: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function confirmDelete() {
+    Alert.alert(
+      "¿Borrar tu cuenta?",
+      `Se borran para siempre tu cuenta${linked ? ", el vínculo con Telegram" : ""} y todo lo que anotaste. No se puede deshacer.`,
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Borrar mi cuenta",
+          style: "destructive",
+          onPress: async () => {
+            setBusy(true);
+            setError(null);
+            try {
+              await deleteMyAccount();
+              await supabase.auth.signOut({ scope: "local" });
+            } catch (e) {
+              setError(
+                e instanceof Error && e.message === "demo_account"
+                  ? "La cuenta demo no se puede borrar: se restaura sola cada hora."
+                  : "No se pudo borrar la cuenta. Revisa tu conexión e inténtalo de nuevo.",
+              );
+              setBusy(false);
+            }
+          },
+        },
+      ],
+    );
+  }
+
+  return (
+    <Card style={{ gap: 10, borderColor: colors.danger }}>
+      <Text style={styles.subtitle} accessibilityRole="header">
+        Borrar mi cuenta
+      </Text>
+      {demo ? (
+        <Text style={styles.muted}>
+          La cuenta demo no se puede borrar: es la misma para todos y se restaura sola cada hora.
+        </Text>
+      ) : (
+        <>
+          <Text style={styles.muted}>
+            Borra tu cuenta, tus movimientos, cambios, deudas y topes. No se puede deshacer; si
+            vuelves a escribirle al bot, empiezas de cero.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: busy }}
+            disabled={busy}
+            onPress={confirmDelete}
+            style={({ pressed }) => [local.dangerButton, (pressed || busy) && { opacity: 0.6 }]}
+          >
+            <Text style={local.dangerText}>{busy ? "Borrando…" : "Borrar mi cuenta"}</Text>
+          </Pressable>
+        </>
+      )}
+      {error ? (
+        <Text accessibilityRole="alert" style={{ color: colors.danger, fontWeight: "600" }}>
+          {error}
+        </Text>
+      ) : null}
+    </Card>
+  );
+}
