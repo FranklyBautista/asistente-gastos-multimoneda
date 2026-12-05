@@ -37,7 +37,7 @@ Las gráficas de la Fase 10 responden «¿cuánto llevo?»: gasto por categoría
 
 - El gasto por categoría del Resumen deja los chips de 7, 30 y 90 días y usa el rango; por defecto, «Este mes».
 - Pruebas:
-  - pgTAP `180`, con 16 casos: relleno de ceros, corte por zona horaria, RLS, borrados, meses parciales, rangos inválidos y `anon`;
+  - pgTAP `190`, con 16 casos: relleno de ceros, corte por zona horaria, RLS, borrados, meses parciales, rangos inválidos y `anon`;
   - Jest de `trends.ts`;
   - Playwright `graficas.spec.ts`;
   - `mobile/e2e/graficas.mjs`, que siembra 13 meses para revisar a mano en el emulador.
