@@ -7,7 +7,7 @@ import { BalanceAroundCard } from "@/components/balance-around";
 import { FormError, Group } from "@/components/entry-form";
 import { Text, TextInput } from "@/components/text";
 import { Button, Card, Chip, Empty, ErrorState, Loading, styles } from "@/components/ui";
-import { categoryOptions, parseAmount, pickCategory } from "@/lib/edit";
+import { categoryOptions, conceptChange, parseAmount, pickCategory } from "@/lib/edit";
 import { editErrorMessage } from "@/lib/edit-errors";
 import { DEBT_PAYMENT_HINT, entryErrorMessage } from "@/lib/entry";
 import { CURRENCY_LABELS, formatDateTime, type Kind, KIND_LABELS } from "@/lib/format";
@@ -121,6 +121,7 @@ function EditForm({
   const [amountText, setAmountText] = useState(String(transaction.amount).replace(".", ","));
   const [accountId, setAccountId] = useState(transaction.accountId);
   const [categoryId, setCategoryId] = useState<string | null>(transaction.categoryId);
+  const [concept, setConcept] = useState(transaction.description ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -132,10 +133,19 @@ function EditForm({
     const amount = parseAmount(amountText);
     if (amount === null) return setError(editErrorMessage("invalid_amount"));
     if (!category) return setError(editErrorMessage("category_mismatch"));
+    const description = conceptChange(transaction.description, concept);
+    if (description === null) return setError(editErrorMessage("missing_concept"));
     setBusy(true);
     setError(null);
     try {
-      await editTransaction({ id: transaction.id, kind, amount, accountId, categoryId: category });
+      await editTransaction({
+        id: transaction.id,
+        kind,
+        amount,
+        accountId,
+        categoryId: category,
+        description,
+      });
       // Cambian saldos, totales del mes, topes y colchón: se recarga todo.
       await queryClient.invalidateQueries();
       router.back();
@@ -195,6 +205,20 @@ function EditForm({
           keyboardType="decimal-pad"
           selectTextOnFocus
           style={[styles.input, { fontSize: 22, fontWeight: "800" }]}
+          placeholderTextColor={colors.faint}
+        />
+      </View>
+
+      <View style={{ gap: 6 }}>
+        <Text style={styles.label}>Concepto</Text>
+        <TextInput
+          accessibilityLabel="Concepto"
+          testID="editar-concepto"
+          value={concept}
+          onChangeText={setConcept}
+          placeholder="almuerzo, pasaje, sueldo…"
+          maxLength={200}
+          style={styles.input}
           placeholderTextColor={colors.faint}
         />
       </View>

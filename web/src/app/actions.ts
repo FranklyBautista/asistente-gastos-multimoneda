@@ -95,6 +95,12 @@ export async function editTransaction(
   }
   if (!UUID.test(account)) return { error: EDIT_ERRORS.account_not_found };
   if (!UUID.test(category)) return { error: EDIT_ERRORS.category_mismatch };
+  // El concepto solo se manda si cambió: así los movimientos viejos con «gasto» o «ingreso»
+  // se pueden editar sin tocarlo (migración 20261204120000). Vacío no vale: es obligatorio.
+  const clean = (s: string) => s.trim().replace(/\s+/g, " ");
+  const description = clean(String(formData.get("description") ?? ""));
+  if (!description) return { error: EDIT_ERRORS.missing_concept };
+  const changed = description !== clean(String(formData.get("originalDescription") ?? ""));
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("edit_transaction", {
@@ -103,6 +109,7 @@ export async function editTransaction(
     p_amount: amount,
     p_account_id: account,
     p_category_id: category,
+    p_description: changed ? description : undefined,
   });
   if (error) return { error: editErrorMessage(error.message) };
   redirect(`/movimientos?editado=${data}`);

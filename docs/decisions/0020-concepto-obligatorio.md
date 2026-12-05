@@ -20,7 +20,11 @@ Hasta ahora, «gasté 15 dólares» o «me pagaron 200 usdt» se guardaban igual
 ## Alcance
 
 - Aplica a lo que se anota escribiendo en el chat. Los movimientos que crea el bot ya llevan su concepto: el pago de una deuda («deuda con Miguel»). Los cambios de moneda no son gastos ni ingresos.
-- No se agregó un `check` en la base. Puede haber movimientos viejos sin descripción, y la edición web (`edit_transaction`) los actualiza: un `check ... not valid` haría fallar esas ediciones. Si se quiere, primero hay que revisar y completar esos datos en la nube.
+- ~~No se agregó un `check` en la base.~~ **Actualizado el 2026-12-04** (migración `20261204120000_concept_required`):
+  - **Restricción en la tabla:** `transactions_description_present` exige que el concepto no sea nulo ni vacío. En la nube no había ninguno así (0 de 47), así que entró validada.
+  - **Genéricos:** la restricción no frena «gasto» ni «ingreso». Eso lo hacen el bot, `create_transaction` y `edit_transaction`. Quedaron 16 movimientos viejos con concepto genérico (11 «ingreso» y 5 «gasto», de noviembre).
+  - **Edición del concepto:** `edit_transaction` acepta `p_description` (opcional), y la app y la web lo muestran como campo «Concepto». Solo se manda si cambió, así que esos 16 se pueden seguir editando sin tocarlo, o corregir.
+  - **Lo que no va a `corrections`:** un cambio de concepto cuenta como edición, pero no se guarda en esa tabla. Son ejemplos para el prompt del bot, que solo conoce categoría, moneda, monto, tipo y cuenta.
 
 ## Consecuencias
 

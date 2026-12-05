@@ -451,7 +451,7 @@ isOneToOne: false
 { Args: { "p_id": string,"p_kind": string }; Returns: number
                            },
 "edit_transaction":
-{ Args: { "p_account_id": string,"p_amount": number,"p_category_id": string,"p_id": string,"p_kind": string }; Returns: number
+{ Args: { "p_account_id": string,"p_amount": number,"p_category_id": string,"p_description"?: string,"p_id": string,"p_kind": string }; Returns: number
                            },
 "list_transactions":
 { Args: { "p_category_id"?: string,"p_currency"?: string,"p_from"?: string,"p_kind"?: string,"p_limit"?: number,"p_offset"?: number,"p_to"?: string }; Returns: {

@@ -59,6 +59,8 @@ test.beforeAll(async () => {
     kind,
     amount,
     category_id: category(name),
+    // Desde 20261204120000 todo movimiento lleva concepto: aquí, el de su categoría.
+    description: name,
     usd_per_unit: 1,
     rate_source: "pivot",
     amount_usd: amount,

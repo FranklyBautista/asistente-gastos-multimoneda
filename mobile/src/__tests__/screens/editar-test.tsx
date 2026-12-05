@@ -171,3 +171,26 @@ test("si el saldo no carga, el resto del detalle se ve igual", async () => {
   expect(await screen.findByText("almuerzo")).toBeTruthy();
   expect(screen.queryByText(/Saldo en/)).toBeNull();
 });
+
+test("corrige el concepto y lo manda solo si cambió", async () => {
+  jest.mocked(editTransaction).mockResolvedValue(1);
+  await renderScreen(<EditScreen />);
+
+  const field = await screen.findByLabelText("Concepto");
+  expect(field.props.value).toBe("almuerzo");
+  await fireEvent.changeText(field, "almuerzo con Ana");
+  await fireEvent.press(screen.getByText("Guardar cambios"));
+
+  expect(editTransaction).toHaveBeenCalledWith(
+    expect.objectContaining({ id: "tx1", description: "almuerzo con Ana" }),
+  );
+});
+
+test("no deja guardar sin concepto", async () => {
+  await renderScreen(<EditScreen />);
+  await fireEvent.changeText(await screen.findByLabelText("Concepto"), "  ");
+  await fireEvent.press(screen.getByText("Guardar cambios"));
+
+  expect(screen.getByText(/Escribe en qué fue/)).toBeTruthy();
+  expect(editTransaction).not.toHaveBeenCalled();
+});
