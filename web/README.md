@@ -2,16 +2,16 @@
 
 Next.js 16 (App Router, Cache Components) con Tailwind, Recharts y Supabase Auth. La persona crea su cuenta con correo y contraseña y la vincula con Telegram usando el código de `/vincular`. Después tiene un panel con estas secciones:
 
-| Ruta                      | Qué muestra                                                                                                                                           |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                       | Saldo de cada cuenta, consolidado en USD y tasas usadas (con aviso si están viejas)                                                                   |
-| `/movimientos`            | Lista paginada con filtros por moneda, tipo, categoría y fechas (formulario GET)                                                                      |
-| `/movimientos/editar?id=` | Edición de tipo, monto, cuenta y categoría mediante la RPC `edit_transaction`                                                                         |
-| `/graficas`               | Gasto por categoría (7, 30 o 90 días), gasto por semana y poder adquisitivo del Bs, cada gráfica con su tabla de datos                                |
-| `/cambios`                | Historial de cambios con tasa efectiva, tasa de referencia y diferencia en %, y «Borrar» en cada uno                                                  |
-| `/deudas`                 | Deudas pendientes y liquidadas con filtros por tipo, moneda y persona                                                                                 |
-| `/deudas/detalle?id=`     | Pagar o cobrar una deuda, sus pagos con «Borrar» y «Anular deuda» si no tiene pagos                                                                   |
-| `/nuevo`, `/nuevo/[tipo]` | Registro manual (el «+» de la barra): gasto, ingreso, cambio o deuda, con aviso de tasa vieja ([ADR 0021](../docs/decisions/0021-registro-manual.md)) |
+| Ruta                      | Qué muestra                                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                       | Saldo de cada cuenta, consolidado en USD y tasas usadas (con aviso si están viejas)                                                                                 |
+| `/movimientos`            | Lista paginada con filtros por moneda, tipo, categoría y fechas (formulario GET)                                                                                    |
+| `/movimientos/editar?id=` | Edición de tipo, monto, cuenta y categoría mediante la RPC `edit_transaction`                                                                                       |
+| `/graficas`               | Pestañas con rango de fechas en la URL: resumen, tendencia por mes, comparación y calendario de calor ([ADR 0022](../docs/decisions/0022-graficas-de-tendencia.md)) |
+| `/cambios`                | Historial de cambios con tasa efectiva, tasa de referencia y diferencia en %, y «Borrar» en cada uno                                                                |
+| `/deudas`                 | Deudas pendientes y liquidadas con filtros por tipo, moneda y persona                                                                                               |
+| `/deudas/detalle?id=`     | Pagar o cobrar una deuda, sus pagos con «Borrar» y «Anular deuda» si no tiene pagos                                                                                 |
+| `/nuevo`, `/nuevo/[tipo]` | Registro manual (el «+» de la barra): gasto, ingreso, cambio o deuda, con aviso de tasa vieja ([ADR 0021](../docs/decisions/0021-registro-manual.md))               |
 
 `login`, `registro` y `vincular` están en el grupo de rutas `(cuenta)`; el panel, en `(panel)`.
 
@@ -38,6 +38,7 @@ Publicada en <https://asistente-gastos-multimoneda.vercel.app>. El paso a paso e
   - `panel.spec.ts`: saldos → filtros → edición → gráficas → cambios. Espera una base sin tasas propias: con tasas sembradas a mano (por ejemplo, tras restaurar un respaldo) falla la variación del bolívar.
   - `deudas.spec.ts` y `habitos.spec.ts`: deudas con filtros, colchón y topes.
   - `registro.spec.ts`: gasto, cambio y deuda a mano; pagar, borrar el pago, anular y borrar lo anotado.
+  - `graficas.spec.ts`: tendencia, comparación a la misma altura, calendario y rango personalizado.
   - La primera vez hay que correr `npx playwright install chromium` dentro de `web\`.
 - Tipos de la base: después de cada migración, `supabase gen types typescript --local --schema public > web\src\lib\supabase\database.types.ts`.
 

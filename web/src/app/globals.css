@@ -14,6 +14,27 @@
   --chart-grid: rgba(255, 255, 255, 0.08);
   --chart-ink: #848e9c;
   --chart-tooltip: #1e2329;
+  /*
+   * Fase 16, los mismos que chartColors en mobile/src/theme.ts. Categorías: 5 tonos en orden
+   * fijo, validados sobre #181a20 con el validador de la skill dataviz (peor par para
+   * daltonismo ΔE 11,1, contraste ≥ 3:1); «otras categorías» en gris. Calendario: una escala
+   * de azul de poco (oscuro) a mucho (claro), con el 0 en el gris de los chips.
+   */
+  --chart-cat-1: #338ced;
+  --chart-cat-2: #e76624;
+  --chart-cat-3: #00a888;
+  --chart-cat-4: #d28e05;
+  --chart-cat-5: #e24d8b;
+  --chart-other: #848e9c;
+  --chart-current: #eaecef;
+  --chart-previous: #5e6673;
+  --chart-income: #0ecb81;
+  --chart-expense: #f6465d;
+  --heat-0: #2b3139;
+  --heat-1: #0f4a96;
+  --heat-2: #1b64be;
+  --heat-3: #338ced;
+  --heat-4: #84b9f3;
 }
 
 @theme inline {

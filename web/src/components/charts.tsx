@@ -181,3 +181,161 @@ export function BolivarChart({ data }: { data: { day: string; bsPerUsd: number }
     </div>
   );
 }
+
+// ---- Fase 16: tendencia y composición por categoría ----
+
+const SURFACE = "#181a20";
+
+/**
+ * Ingresos y gastos por mes (o por semana): dos líneas, la de gastos punteada para no depender
+ * solo del verde y el rojo. Los periodos a medias van como punto hueco suelto, sin unirse a la
+ * línea, para que el mes en curso no parezca una caída.
+ */
+export function TrendChart({
+  points,
+  labels,
+}: {
+  points: { start: string; incomeUsd: number; expensesUsd: number; partial: boolean }[];
+  labels: string[];
+}) {
+  const data = points.map((p, i) => ({
+    label: labels[i],
+    income: p.partial ? null : p.incomeUsd,
+    expenses: p.partial ? null : p.expensesUsd,
+    incomePartial: p.partial ? p.incomeUsd : null,
+    expensesPartial: p.partial ? p.expensesUsd : null,
+  }));
+  const hollow = (stroke: string) => ({ r: 4, fill: SURFACE, stroke, strokeWidth: 2 });
+  return (
+    <div aria-hidden="true" className="h-60">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart
+          accessibilityLayer={false}
+          data={data}
+          margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
+        >
+          <CartesianGrid vertical={false} stroke={GRID} />
+          <XAxis
+            dataKey="label"
+            tick={tick}
+            tickLine={false}
+            axisLine={{ stroke: GRID }}
+            interval="preserveStartEnd"
+            minTickGap={12}
+          />
+          <YAxis
+            tickFormatter={(v) => compactUsd.format(Number(v))}
+            tick={tick}
+            tickLine={false}
+            axisLine={false}
+            width={56}
+          />
+          <Tooltip
+            {...tooltipStyle}
+            cursor={{ stroke: GRID }}
+            formatter={(value, name) => [
+              usd.format(Number(value)),
+              String(name).startsWith("income") ? "Ingresos" : "Gastos",
+            ]}
+          />
+          <Line
+            dataKey="income"
+            stroke="var(--chart-income)"
+            strokeWidth={2}
+            dot={{ r: 4, fill: "var(--chart-income)", strokeWidth: 0 }}
+            isAnimationActive={false}
+          />
+          <Line
+            dataKey="expenses"
+            stroke="var(--chart-expense)"
+            strokeWidth={2}
+            strokeDasharray="6 5"
+            dot={{ r: 4, fill: "var(--chart-expense)", strokeWidth: 0 }}
+            isAnimationActive={false}
+          />
+          <Line
+            dataKey="incomePartial"
+            stroke="none"
+            dot={hollow("var(--chart-income)")}
+            activeDot={false}
+            isAnimationActive={false}
+          />
+          <Line
+            dataKey="expensesPartial"
+            stroke="none"
+            dot={hollow("var(--chart-expense)")}
+            activeDot={false}
+            isAnimationActive={false}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/**
+ * Gasto de cada mes apilado por categoría, en orden fijo (más gasto abajo) y con 2 px del
+ * color de la tarjeta entre segmentos.
+ */
+export function CategoryStackChart({
+  categories,
+  colors,
+  months,
+}: {
+  categories: string[];
+  colors: string[];
+  months: { label: string; values: number[] }[];
+}) {
+  const data = months.map((m) => ({
+    label: m.label,
+    ...Object.fromEntries(categories.map((c, i) => [`c${i}`, m.values[i]])),
+  }));
+  return (
+    <div aria-hidden="true" className="h-64">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart
+          accessibilityLayer={false}
+          data={data}
+          margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+        >
+          <CartesianGrid vertical={false} stroke={GRID} />
+          <XAxis
+            dataKey="label"
+            tick={tick}
+            tickLine={false}
+            axisLine={{ stroke: GRID }}
+            interval="preserveStartEnd"
+            minTickGap={8}
+          />
+          <YAxis
+            tickFormatter={(v) => compactUsd.format(Number(v))}
+            tick={tick}
+            tickLine={false}
+            axisLine={false}
+            width={56}
+          />
+          <Tooltip
+            {...tooltipStyle}
+            formatter={(value, name) => [
+              usd.format(Number(value)),
+              categories[Number(String(name).slice(1))],
+            ]}
+          />
+          {categories.map((c, i) => (
+            <Bar
+              key={c}
+              dataKey={`c${i}`}
+              stackId="mes"
+              fill={colors[i]}
+              stroke={SURFACE}
+              strokeWidth={2}
+              maxBarSize={40}
+              radius={i === categories.length - 1 ? [4, 4, 0, 0] : 0}
+              isAnimationActive={false}
+            />
+          ))}
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
