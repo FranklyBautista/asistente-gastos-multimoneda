@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "@expo/vector-icons": "^15.0.2",
+    "@react-native-community/datetimepicker": "9.2.1",
     "@shopify/react-native-skia": "2.14.0",
     "@supabase/supabase-js": "^2.119.2",
     "@tanstack/query-async-storage-persister": "^5.108.2",

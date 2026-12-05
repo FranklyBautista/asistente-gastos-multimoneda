@@ -27,11 +27,11 @@ const systemFont = matchFont({
 });
 const AXIS_FILE = fontFiles.find((f) => f.weight === 500)!.path;
 
-function useAxisFont() {
+export function useAxisFont() {
   return useFont(AXIS_FILE, 11) ?? systemFont;
 }
 
-const hidden = {
+export const hidden = {
   accessibilityElementsHidden: true,
   importantForAccessibility: "no-hide-descendants",
 } as const;
@@ -184,13 +184,7 @@ export function BolivarChart({ data }: { data: { day: string; bsPerUsd: number }
 }
 
 /** La alternativa textual de cada gráfica: una tabla que se abre con «Ver datos». */
-export function DataTable({
-  headers,
-  rows,
-}: {
-  headers: [string, string];
-  rows: [string, string][];
-}) {
+export function DataTable({ headers, rows }: { headers: string[]; rows: string[][] }) {
   const [open, setOpen] = useState(false);
   return (
     <View style={{ gap: 6 }}>
@@ -207,15 +201,27 @@ export function DataTable({
       {open ? (
         <View>
           <View style={local.row}>
-            <Text style={styles.faint}>{headers[0]}</Text>
-            <Text style={styles.faint}>{headers[1]}</Text>
-          </View>
-          {rows.map(([a, b]) => (
-            <View key={a} style={[local.row, local.divider]} accessible>
-              <Text style={styles.muted}>{a}</Text>
-              <Text style={[styles.muted, { color: colors.foreground, fontWeight: "700" }]}>
-                {b}
+            {headers.map((h, i) => (
+              <Text key={h} style={[styles.faint, i === 0 ? local.first : local.cell]}>
+                {h}
               </Text>
+            ))}
+          </View>
+          {rows.map(([first, ...rest]) => (
+            <View key={first} style={[local.row, local.divider]} accessible>
+              <Text style={[styles.muted, local.first]}>{first}</Text>
+              {rest.map((value, i) => (
+                <Text
+                  key={i}
+                  style={[
+                    styles.muted,
+                    local.cell,
+                    { color: colors.foreground, fontWeight: "700" },
+                  ]}
+                >
+                  {value}
+                </Text>
+              ))}
             </View>
           ))}
         </View>
@@ -227,6 +233,8 @@ export function DataTable({
 const local = StyleSheet.create({
   track: { height: 10, borderRadius: 999, backgroundColor: colors.chip, overflow: "hidden" },
   fill: { height: 10, borderRadius: 999, backgroundColor: MARK },
-  row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },
+  row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6, gap: 10 },
+  first: { flex: 1.4 },
+  cell: { flex: 1, textAlign: "right" },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: GRID },
 });

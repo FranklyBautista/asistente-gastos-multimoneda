@@ -447,6 +447,11 @@ isOneToOne: false
               "amount_usd": number,"id": string,"occurred_at": string,"rate_fetched_at": string,"rate_replaced": string,"rate_source": string,"rate_stale": boolean
             }[]
                            },
+"daily_totals":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "day": string,"expenses_count": number,"expenses_usd": number,"income_usd": number
+            }[]
+                           },
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -480,6 +485,11 @@ isOneToOne: false
 "spending_by_category":
 { Args: { "p_from": string,"p_to": string }; Returns: {
               "category": string,"movements": number,"total_usd": number
+            }[]
+                           },
+"spending_by_month_category":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "category": string,"month": string,"total_usd": number
             }[]
                            },
 "spending_by_week":

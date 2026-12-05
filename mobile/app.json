@@ -38,7 +38,8 @@
         {
           "faceIDPermission": "Usa Face ID para desbloquear tus finanzas."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "reactCompiler": true

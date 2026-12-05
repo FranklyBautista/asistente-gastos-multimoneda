@@ -23,6 +23,23 @@ export const colors = {
 } as const;
 
 /**
+ * Colores de las gráficas de la Fase 16.
+ * - categories: 5 tonos en orden fijo para las categorías (azul, naranja, aqua, amarillo,
+ *   magenta) y `other` para «otras». Validados con el validador de la skill dataviz sobre la
+ *   superficie #181a20: banda de luminosidad, croma, separación para daltonismo (peor par
+ *   ΔE 11,1) y contraste ≥ 3:1. El color sigue a la categoría, nunca a su puesto.
+ * - heat: el calendario, una sola escala de azul de oscuro (poco) a claro (mucho); el 0 va en
+ *   el gris de los chips.
+ * - previous: el periodo con el que se compara, en gris al lado del acento.
+ */
+export const chartColors = {
+  categories: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b"],
+  other: "#848e9c",
+  heat: ["#2b3139", "#0f4a96", "#1b64be", "#338ced", "#84b9f3"],
+  previous: "#5e6673",
+} as const;
+
+/**
  * Plus Jakarta Sans, la misma de la web (web/src/app/layout.tsx). `_layout.tsx` carga sus cinco
  * pesos bajo esta sola familia (SDK 58), así que `fontWeight` elige el archivo como con la
  * fuente del sistema; `Text` (components/text.tsx) la pone por defecto.
