@@ -47,4 +47,6 @@ example
 
 # Pruebas de punta a punta (.\tasks.ps1 mobile-e2e): usuario sembrado y log de Metro
 /e2e/.usuario.json
+/e2e/.graficas.json
 /e2e/metro.log
+/e2e/metro-graficas.log

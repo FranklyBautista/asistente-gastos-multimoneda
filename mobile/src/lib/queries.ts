@@ -541,6 +541,39 @@ export async function getSpendingByWeek(weeks: number): Promise<WeekSpending[]> 
   }));
 }
 
+export type DayTotals = {
+  day: string;
+  incomeUsd: number;
+  expensesUsd: number;
+  expensesCount: number;
+};
+export type MonthCategorySpending = { month: string; category: string; totalUsd: number };
+
+/** Ingresos y gastos de cada día local del rango (incluidos), con ceros en los días vacíos. */
+export async function getDailyTotals(from: string, to: string): Promise<DayTotals[]> {
+  const { data, error } = await supabase.rpc("daily_totals", { p_from: from, p_to: to });
+  if (error) throw new Error(`No se pudo leer el gasto por día: ${error.message}`);
+  return data.map((r) => ({
+    day: r.day,
+    incomeUsd: Number(r.income_usd),
+    expensesUsd: Number(r.expenses_usd),
+    expensesCount: Number(r.expenses_count),
+  }));
+}
+
+/** Gasto por mes local y categoría; el primer y el último mes se cortan en el rango. */
+export async function getSpendingByMonthCategory(
+  from: string,
+  to: string,
+): Promise<MonthCategorySpending[]> {
+  const { data, error } = await supabase.rpc("spending_by_month_category", {
+    p_from: from,
+    p_to: to,
+  });
+  if (error) throw new Error(`No se pudo leer el gasto por mes: ${error.message}`);
+  return data.map((r) => ({ month: r.month, category: r.category, totalUsd: Number(r.total_usd) }));
+}
+
 /** Última tasa de cada día con la fuente del usuario. */
 export async function getBolivarRates(days: number): Promise<BolivarRate[]> {
   const { data, error } = await supabase.rpc("bolivar_rates", { p_days: days });

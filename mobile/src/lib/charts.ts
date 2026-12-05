@@ -3,7 +3,6 @@
  * USD y las tasas vienen de la base (spending_by_category, spending_by_week, bolivar_rates).
  */
 
-export const CHART_PERIODS = [7, 30, 90] as const;
 export const WEEKS = 12;
 export const BOLIVAR_DAYS = 90;
 
