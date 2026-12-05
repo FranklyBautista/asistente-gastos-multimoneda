@@ -103,7 +103,8 @@ test("gasto, cambio y deuda a mano, y borrar lo anotado", async ({ page }) => {
   await expect(balance).toContainText("Después-12,50 USD");
 
   // Corregir el concepto: vacío o genérico no se acepta; uno real se guarda.
-  const concept = page.getByLabel("Concepto");
+  // La página de «Nuevo gasto» sigue montada y oculta (Cache Components): solo la visible.
+  const concept = shown(page.getByLabel("Concepto"));
   await expect(concept).toHaveValue("pasaje");
   await concept.fill("ingreso");
   await page.getByRole("button", { name: "Guardar cambios" }).click();

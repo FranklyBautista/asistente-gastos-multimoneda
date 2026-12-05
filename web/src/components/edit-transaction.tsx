@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 
 import { editTransaction, type FormState } from "@/app/actions";
 import { ArrowInIcon, ArrowOutIcon, SendIcon } from "@/components/icons";
@@ -44,7 +44,17 @@ export function EditTransactionForm({
     : options[0]?.id;
 
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form
+      // Se envía desde onSubmit y no con `action`: React 19 reinicia el formulario al terminar
+      // la acción y, si la base lo rechaza, el selector de cuenta (controlado) volvía a la
+      // primera opción en pantalla y el siguiente envío cambiaba la cuenta sin querer.
+      onSubmit={(event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        startTransition(() => action(formData));
+      }}
+      className="flex flex-col gap-3"
+    >
       <section className="flex flex-col items-center gap-3.5 rounded-3xl border border-accent/20 bg-[linear-gradient(180deg,#1e2329,#14161b)] p-5 shadow-[0_0_40px_-10px_rgba(0,0,0,.5),inset_0_1px_0_rgba(255,255,255,.05)]">
         <label htmlFor="monto" className="text-xs font-bold tracking-[.08em] text-muted uppercase">
           Monto
