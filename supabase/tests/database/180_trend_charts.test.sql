@@ -16,11 +16,11 @@ insert into users (id, telegram_id, display_name, auth_user_id, timezone) values
 
 -- Movimientos en USD (amount_usd = amount). Las horas van en UTC.
 insert into transactions (user_id, account_id, currency, kind, amount, usd_per_unit, rate_source,
-                          amount_usd, category_id, occurred_at, deleted_at)
+                          amount_usd, category_id, description, occurred_at, deleted_at)
 select u.id, a.id, 'USD', v.kind, v.amount, 1, 'pivot', v.amount,
        (select c.id from categories c where c.user_id is null and c.name = v.category
         and c.kind = v.kind),
-       v.at::timestamptz, v.deleted_at::timestamptz
+       'movimiento de prueba', v.at::timestamptz, v.deleted_at::timestamptz
 from (values
   -- Ana, octubre: 10 de comida el 31 y un ingreso de 100 el 15.
   (17001, 'expense', 10::numeric, 'comida', '2026-10-31 12:00+00', null),
