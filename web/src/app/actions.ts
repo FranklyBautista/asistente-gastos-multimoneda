@@ -8,6 +8,8 @@ import { EDIT_ERRORS, MAX_AMOUNT, editErrorMessage } from "@/lib/edit-errors";
 import { type DayChoice, dayToOccurredAt, ENTRY_ERRORS, entryErrorMessage } from "@/lib/entry";
 import type { Kind } from "@/lib/format";
 import { CODE_PATTERN, linkErrorMessage, normalizeCode } from "@/lib/link-errors";
+import { DEMO } from "@/lib/site";
+import { DELETE_ACCOUNT_WORD } from "@/lib/account";
 import { createClient } from "@/lib/supabase/server";
 
 export type FormState = { error?: string; notice?: string };
@@ -61,6 +63,42 @@ export async function signOut(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/login");
+}
+
+/** «Entrar a la demo» de /descargar: la cuenta pública con datos de ejemplo (`DEMO`). */
+export async function signInDemo(): Promise<FormState> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword(DEMO);
+  if (error) {
+    return { error: "La demo no está disponible ahora mismo. Prueba de nuevo en unos minutos." };
+  }
+  redirect("/");
+}
+
+/**
+ * Borra la cuenta con delete_my_account (usuario del bot con todo lo suyo y la cuenta de
+ * Auth) y cierra la sesión solo en este navegador: en Auth la cuenta ya no existe.
+ */
+export async function deleteAccountAction(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  if (
+    String(formData.get("confirm") ?? "")
+      .trim()
+      .toUpperCase() !== DELETE_ACCOUNT_WORD
+  ) {
+    return { error: `Escribe ${DELETE_ACCOUNT_WORD} para confirmar.` };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) {
+    return error.message === "demo_account"
+      ? { error: "La cuenta demo no se puede borrar: se restaura sola cada hora." }
+      : { error: "No se pudo borrar la cuenta. Inténtalo de nuevo." };
+  }
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/cuenta-borrada");
 }
 
 export async function redeemCode(_prev: FormState, formData: FormData): Promise<FormState> {

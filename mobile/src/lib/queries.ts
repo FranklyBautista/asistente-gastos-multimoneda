@@ -30,6 +30,8 @@ export type LinkedUser = {
   contextReplies: boolean;
   /** Cuándo empezó a usar el bot (ISO). */
   createdAt: string;
+  /** La cuenta demo de /descargar: no se puede borrar y se restaura cada hora. */
+  isDemo: boolean;
 };
 
 /** null si la cuenta web todavía no está vinculada con Telegram (/vincular). */
@@ -37,7 +39,7 @@ export async function getLinkedUser(): Promise<LinkedUser | null> {
   const { data, error } = await supabase
     .from("users")
     .select(
-      "display_name, timezone, ves_rate_source, default_currency, context_replies, created_at",
+      "display_name, timezone, ves_rate_source, default_currency, context_replies, created_at, is_demo",
     )
     .maybeSingle();
   if (error) throw new Error(`No se pudo leer el usuario: ${error.message}`);
@@ -49,8 +51,18 @@ export async function getLinkedUser(): Promise<LinkedUser | null> {
         defaultCurrency: currency(data.default_currency),
         contextReplies: data.context_replies,
         createdAt: data.created_at,
+        isDemo: data.is_demo,
       }
     : null;
+}
+
+/**
+ * Borra la cuenta con `delete_my_account`: el usuario del bot con todo lo suyo y la cuenta de
+ * Auth. Lanza el mensaje de la base (`demo_account` para la cuenta demo).
+ */
+export async function deleteMyAccount(): Promise<void> {
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) throw new Error(error.message);
 }
 
 /**

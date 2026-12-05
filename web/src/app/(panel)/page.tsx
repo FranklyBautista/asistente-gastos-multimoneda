@@ -98,10 +98,16 @@ async function Overview() {
         </span>
         <h1 className="text-[26px] font-extrabold tracking-tight">Tus finanzas</h1>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent/10 px-2.5 py-1 font-semibold text-accent-soft">
-            <SendIcon className="size-3.5" strokeWidth={2} />
-            Cuenta vinculada con Telegram{user.displayName ? ` (${user.displayName})` : ""}
-          </span>
+          {user.isDemo ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-warn/30 bg-warn/10 px-2.5 py-1 font-semibold text-warn">
+              Cuenta demo: lo que anotes se borra cada hora
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent/10 px-2.5 py-1 font-semibold text-accent-soft">
+              <SendIcon className="size-3.5" strokeWidth={2} />
+              Cuenta vinculada con Telegram{user.displayName ? ` (${user.displayName})` : ""}
+            </span>
+          )}
           <span className="truncate">{email}</span>
         </p>
       </header>

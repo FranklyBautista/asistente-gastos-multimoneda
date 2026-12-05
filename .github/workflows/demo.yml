@@ -1,0 +1,38 @@
+name: demo
+
+# Deja como nueva la cuenta demo de /descargar (supabase/demo/reset.sql): su contraseña es
+# pública y los visitantes pueden anotar, borrar o cambiarla. Corre cada hora contra
+# producción con el mismo secreto que los respaldos, y solo toca la cuenta demo.
+
+on:
+  schedule:
+    - cron: "7 * * * *" # cada hora, al minuto 7 (el :00 es el más congestionado)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: supabase/demo
+
+      - name: Resembrar la cuenta demo
+        env:
+          # Cadena del Session pooler (puerto 5432), con la contraseña.
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::Falta el secreto SUPABASE_DB_URL (ver docs/DESPLIEGUE.md#respaldos)"
+            exit 1
+          fi
+          docker run --rm -e SUPABASE_DB_URL -v "$PWD/supabase/demo:/demo:ro" postgres:17-alpine \
+            sh -c 'psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -f /demo/reset.sql'

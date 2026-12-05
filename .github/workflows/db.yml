@@ -19,3 +19,14 @@ jobs:
       - run: supabase start -x studio,imgproxy,vector,logflare,edge-runtime,realtime,storage-api,mailpit
       - run: supabase db reset
       - run: supabase test db
+      # El script de la cuenta demo (workflow demo) contra el esquema de este cambio: dos
+      # corridas seguidas y todo deshecho al final. Con tasas de ejemplo: la base local no trae.
+      - name: Script de la cuenta demo
+        run: |
+          {
+            echo "begin;"
+            echo "insert into exchange_rates (currency, source, usd_per_unit) values ('VES', 'parallel', 0.0025), ('COP', 'fx', 0.00025), ('USDT', 'coingecko', 1);"
+            grep -vE '^(begin|commit);$' supabase/demo/reset.sql
+            grep -vE '^(begin|commit);$' supabase/demo/reset.sql
+            echo "rollback;"
+          } | docker exec -i supabase_db_gastos-multimoneda psql -U postgres -v ON_ERROR_STOP=1 -q

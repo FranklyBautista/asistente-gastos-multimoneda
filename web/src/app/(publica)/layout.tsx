@@ -37,6 +37,9 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             <Link href="/login" className="hover:text-foreground">
               Versión web
             </Link>
+            <Link href="/privacidad" className="hover:text-foreground">
+              Privacidad
+            </Link>
           </nav>
         </div>
       </footer>

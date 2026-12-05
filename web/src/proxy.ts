@@ -5,9 +5,17 @@ import { supabaseEnv } from "@/lib/supabase/env";
 
 // Rutas que se ven sin sesión; con sesión, redirigen al inicio.
 const PUBLIC_PATHS = ["/login", "/registro"];
-// Rutas que no exigen ni redirigen: el callback de confirmación de correo y la página pública
-// del proyecto (se enlaza desde el README y el CV; con o sin sesión se ve igual).
-const OPEN_PATHS = ["/auth/", "/descargar"];
+// Rutas que no exigen ni redirigen: el callback de confirmación de correo, las páginas públicas
+// (se enlazan desde el README y el CV; con o sin sesión se ven igual), la de después de borrar
+// la cuenta, y robots.txt y sitemap.xml para los buscadores.
+const OPEN_PATHS = [
+  "/auth/",
+  "/descargar",
+  "/privacidad",
+  "/cuenta-borrada",
+  "/robots.txt",
+  "/sitemap.xml",
+];
 
 /**
  * Refresca la sesión de Supabase en cada navegación (los tokens duran 1 hora) y redirige
