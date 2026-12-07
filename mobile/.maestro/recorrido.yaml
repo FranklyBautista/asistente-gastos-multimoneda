@@ -1,5 +1,5 @@
 # Recorrido de punta a punta en Expo Go contra Supabase local: login → saldos → filtros →
-# edición → registro manual (gasto y deuda, y borrarlos) → Perfil → cerrar sesión. Corre con .\tasks.ps1 mobile-e2e, que siembra el usuario
+# edición → registro manual (gasto y deuda, y borrarlos) → gráficas → Perfil → cerrar sesión. Corre con .\tasks.ps1 mobile-e2e, que siembra el usuario
 # (e2e/datos.mjs), levanta Metro y al final comprueba en la base lo que cambió.
 appId: host.exp.exponent
 name: Recorrido completo de la app
@@ -83,8 +83,9 @@ env:
     visible: "pasaje"
     timeout: 15000
 - tapOn: "pasaje"
+# El botón queda debajo del saldo antes/después y del concepto: se espera el título y se baja.
 - extendedWaitUntil:
-    visible: "Borrar movimiento"
+    visible: "Editar movimiento"
     timeout: 15000
 - scrollUntilVisible:
     element: "Borrar movimiento"
@@ -145,6 +146,42 @@ env:
 - extendedWaitUntil:
     visible: "Sin deudas.*"
     timeout: 15000
+
+# Gráficas (Fase 16): las cuatro pestañas con el rango «Este mes», que se recorta al primer
+# movimiento (hoy): el sueldo de 500 y el almuerzo de 15 quedan en el rango.
+- tapOn: "Gráficas"
+- extendedWaitUntil:
+    visible: "Ingresos y gastos desde el inicio"
+    timeout: 15000
+- tapOn: "Tendencia"
+- extendedWaitUntil:
+    visible: "Ingresos \\$500,00"
+    timeout: 15000
+- assertVisible: "Gastos \\$15,00"
+- scrollUntilVisible:
+    element: "Gasto por mes y categoría"
+- scrollUntilVisible:
+    element: "Comparar"
+    direction: UP
+- tapOn: "Comparar"
+- extendedWaitUntil:
+    visible: "No hay gastos entre .*"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Calendario"
+    direction: UP
+- tapOn: "Calendario"
+- extendedWaitUntil:
+    visible: "¿Qué días gastas más?"
+    timeout: 15000
+- scrollUntilVisible:
+    element: ".*: \\$15,00"
+- tapOn: ".*: \\$15,00"
+# El detalle del día sale debajo del calendario.
+- scrollUntilVisible:
+    element: ".*: \\$15,00 en 1 gasto\\."
+# Inicio queda arriba, donde está el botón de Perfil.
+- tapOn: "Inicio"
 
 # Perfil: la moneda por defecto cambia a Bs con update_preferences.
 - tapOn: "Perfil"

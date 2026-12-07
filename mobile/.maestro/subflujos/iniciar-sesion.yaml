@@ -24,5 +24,12 @@ appId: host.exp.exponent
 - inputText: ${PASSWORD}
 - hideKeyboard
 - tapOn: "Entrar"
-- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Tus finanzas|Never|Not now"
+    timeout: 30000
+# El aviso de guardar la contraseña sale uno o dos segundos después del Inicio, si sale.
+- extendedWaitUntil:
+    visible: "Never|Not now"
+    timeout: 6000
+    optional: true
 - runFlow: cerrar-aviso-contrasena.yaml
