@@ -5,7 +5,7 @@
 export const SITE_URL = "https://asistente-gastos-multimoneda.vercel.app";
 export const REPO_URL = "https://github.com/FranklyBautista/asistente-gastos-multimoneda";
 
-const APK_VERSION = "1.1.0";
+const APK_VERSION = "1.2.0";
 
 export const APK = {
   version: APK_VERSION,

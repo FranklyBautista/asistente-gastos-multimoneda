@@ -35,7 +35,7 @@ Si el video da para más, o como clip aparte, graba la pantalla del teléfono co
 | «+» | Anota un gasto a mano en la cuenta en Bs (si la tasa tiene horas, sale el aviso) y vuelve a Inicio. | «Y si el bot se cae, anoto aquí mismo, con la misma tasa que usaría el bot y un aviso si esa tasa ya es vieja.» |
 | Gráficas | Tendencia con «6 meses» y el calendario de calor; toca un día. | «Y ver las mismas gráficas, con el rango que quiera.» |
 
-Antes de grabar, desactiva las notificaciones y ten la cuenta ya vinculada. Enlace de descarga: el APK del release `mobile-v1.1.0` (ver [`mobile/README.md`](../mobile/README.md)).
+Antes de grabar, desactiva las notificaciones y ten la cuenta ya vinculada. Enlace de descarga: el APK del release `mobile-v1.2.0` (ver [`mobile/README.md`](../mobile/README.md)).
 
 ## Después
 
