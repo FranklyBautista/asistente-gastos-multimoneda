@@ -1,6 +1,7 @@
 # Android puede ofrecer guardar la contraseña en Google Password Manager después de entrar (el
 # login parece uno de verdad desde el rediseño). El aviso es del sistema: tapa la app y sigue
 # abierto aunque Maestro limpie Expo Go, así que se cierra al empezar y después de entrar.
+# Hay dos versiones del aviso: con «Not now» y, desde diciembre de 2026, con «Never» y «Continue».
 appId: host.exp.exponent
 ---
 - runFlow:
@@ -8,3 +9,8 @@ appId: host.exp.exponent
       visible: "Not now"
     commands:
       - tapOn: "Not now"
+- runFlow:
+    when:
+      visible: "Never"
+    commands:
+      - tapOn: "Never"
