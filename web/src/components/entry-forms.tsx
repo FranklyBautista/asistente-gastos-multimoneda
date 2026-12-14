@@ -416,6 +416,7 @@ export function PayDebtForm({
   now: number;
 }) {
   const { state, pending, onSubmit } = useEntryForm(payDebtAction.bind(null, debt.id));
+  const [amount, setAmount] = useState(String(debt.remaining).replace(".", ","));
   // Por defecto, una cuenta de la moneda de la deuda: así el movimiento queda anotado.
   const [accountId, setAccountId] = useState(
     accounts.find((a) => a.currency === debt.currency)?.id ?? "",
@@ -423,35 +424,74 @@ export function PayDebtForm({
   const account = accounts.find((a) => a.id === accountId);
   const other = account && account.currency !== debt.currency ? account.currency : null;
   const iOwe = debt.direction === "i_owe";
+  const label = CURRENCY_LABELS[debt.currency];
+  // Atajos: la mitad (redondeada a los decimales de la moneda; COP no lleva) y todo lo que queda.
+  const factor = debt.currency === "COP" ? 1 : 100;
+  const half = Math.round((debt.remaining / 2) * factor) / factor;
+  const shortcuts = [
+    ...(half > 0 && half < debt.remaining ? [{ text: "Mitad", value: half }] : []),
+    { text: iOwe ? "Liquidar" : "Todo", value: debt.remaining },
+  ];
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3">
-      <AmountInput
-        label={`${iOwe ? "Pagas" : "Te pagan"} (${CURRENCY_LABELS[debt.currency]}) · quedan ${formatAmount(debt.remaining, debt.currency)}`}
-        name="amount"
-        defaultValue={debt.remaining}
-      />
-      <AccountSelect
-        label={iOwe ? "¿De qué cuenta salió?" : "¿A qué cuenta entró?"}
-        name="account"
-        accounts={accounts}
-        value={accountId}
-        onChange={setAccountId}
-        empty="Sin movimiento (se pagó por otra vía)"
-      />
-      {other ? (
-        <AmountInput
-          label={`${iOwe ? "Entregaste" : "Recibiste"} en ${CURRENCY_LABELS[other]}`}
-          name="paidAmount"
+      <div className="flex flex-col gap-2">
+        <label className={`${box} ${focusRing} flex flex-col gap-0.5 px-4 py-2.5`}>
+          <span className="text-xs text-muted">{`${iOwe ? "Pagas" : "Te pagan"} (${label})`}</span>
+          <span className="flex items-center gap-2">
+            <input
+              name="amount"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="0,00"
+              pattern="[0-9]+([.,][0-9]+)?"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              required
+              className="h-10 min-w-0 flex-1 bg-transparent text-[28px] font-extrabold tracking-tight outline-none placeholder:text-faint"
+            />
+            <span className="text-sm font-bold text-muted">{label}</span>
+          </span>
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {shortcuts.map(({ text, value }) => (
+            <button
+              key={text}
+              type="button"
+              onClick={() => setAmount(String(value).replace(".", ","))}
+              className="h-8 rounded-full border border-line px-3 text-xs font-semibold text-muted hover:text-foreground"
+            >
+              {text}: {formatAmount(value, debt.currency)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-3">
+        <AccountSelect
+          label={iOwe ? "¿De qué cuenta salió el dinero?" : "¿A qué cuenta entró el dinero?"}
+          name="account"
+          accounts={accounts}
+          value={accountId}
+          onChange={setAccountId}
+          empty="Sin movimiento (se pagó por otra vía)"
         />
-      ) : null}
-      {account ? <StaleNote text={staleRateWarning(rates, account.currency, now)} /> : null}
-      <Feedback state={state} pending={pending} label={iOwe ? "Guardar pago" : "Guardar cobro"} />
-      <p className="text-center text-xs text-faint">
-        {account
-          ? `Se anota también un ${iOwe ? "gasto en «pago de deudas»" : "ingreso en «cobro de deudas»"} en ${account.name}.`
-          : "Sin movimiento: la deuda baja, pero tus saldos no cambian."}
-      </p>
+        {other ? (
+          <AmountInput
+            label={`${iOwe ? "Entregaste" : "Recibiste"} en ${CURRENCY_LABELS[other]}`}
+            name="paidAmount"
+          />
+        ) : null}
+        {account ? <StaleNote text={staleRateWarning(rates, account.currency, now)} /> : null}
+      </div>
+      <div className="flex flex-col gap-2">
+        <Feedback state={state} pending={pending} label={iOwe ? "Guardar pago" : "Guardar cobro"} />
+        <p className="text-center text-xs text-faint">
+          {account
+            ? `Se anota también un ${iOwe ? "gasto en «pago de deudas»" : "ingreso en «cobro de deudas»"} en ${account.name}.`
+            : "Sin movimiento: la deuda baja, pero tus saldos no cambian."}
+        </p>
+      </div>
     </form>
   );
 }

@@ -89,7 +89,10 @@ export default function RootLayout() {
                       title: newEntryTitle((route.params as { tipo?: string } | undefined)?.tipo),
                     })}
                   />
-                  <Stack.Screen name="pagar/[id]" options={{ headerShown: true, title: "Deuda" }} />
+                  <Stack.Screen
+                    name="pagar/[id]"
+                    options={{ headerShown: true, title: "Detalle de deuda" }}
+                  />
                   <Stack.Screen name="perfil" options={{ headerShown: true, title: "Perfil" }} />
                 </Stack>
               </HiddenWhileLocked>

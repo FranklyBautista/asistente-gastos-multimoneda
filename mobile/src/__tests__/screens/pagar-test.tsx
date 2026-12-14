@@ -167,3 +167,17 @@ test("con pagos no ofrece anular, y saldada no ofrece pagar", async () => {
   expect(screen.queryByText("Guardar pago")).toBeNull();
   expect(screen.queryByText("Anular deuda")).toBeNull();
 });
+
+test("los atajos llenan la mitad o todo lo que queda", async () => {
+  jest
+    .mocked(getDebts)
+    .mockResolvedValue([{ ...miguel, status: "partial", amount: 125, remaining: 105 }]);
+  await renderScreen(<PayDebtScreen />);
+
+  expect(await screen.findByText("Quedan 105,00 USD")).toBeTruthy();
+  expect(screen.getByText("Monto original: 125,00 USD")).toBeTruthy();
+  await fireEvent.press(screen.getByText("Mitad: 52,50"));
+  expect(screen.getByLabelText("Pagas (USD)").props.value).toBe("52,5");
+  await fireEvent.press(screen.getByText("Liquidar: 105,00"));
+  expect(screen.getByLabelText("Pagas (USD)").props.value).toBe("105");
+});
