@@ -133,8 +133,8 @@ test("deudas pendientes, filtros y liquidada tachada", async ({ page }) => {
   await expect(shown(page.getByRole("heading", { name: "Deudas", level: 1 }))).toBeVisible();
 
   const totals = shown(page.getByRole("region", { name: "Total pendiente" }));
-  await expect(totals).toContainText("Debes20,00 USD");
-  await expect(totals).toContainText("Te deben50.000 COP");
+  await expect(totals.getByRole("link", { name: /^Debes/ })).toContainText("20,00 USD");
+  await expect(totals.getByRole("link", { name: /^Te deben/ })).toContainText("50.000 COP");
 
   const pending = shown(page.getByRole("list", { name: "Deudas pendientes" }));
   await expect(pending.getByRole("listitem")).toHaveCount(2);

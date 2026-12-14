@@ -1,10 +1,20 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { deleteEntryAction } from "@/app/actions";
 import { DebtProgressBar } from "@/components/debt-progress";
 import { DeleteButton, PayDebtForm } from "@/components/entry-forms";
-import { TrashIcon } from "@/components/icons";
-import { Card, Empty, LinkBanner, Loading, Notice, SubHeader } from "@/components/panel";
+import {
+  Avatar,
+  debtTitle,
+  debtTone,
+  MetaChip,
+  Pill,
+  statusLabel,
+  Tip,
+} from "@/components/debt-ui";
+import { ChevronLeftIcon, TrashIcon } from "@/components/icons";
+import { Card, Empty, LinkBanner, Loading, Notice } from "@/components/panel";
 import {
   type DebtPayment,
   type DebtRow,
@@ -15,6 +25,7 @@ import {
   getSession,
   requestNow,
 } from "@/lib/data";
+import { debtProgress } from "@/lib/entry";
 import { CURRENCY_LABELS, formatAmount, formatDateTime } from "@/lib/format";
 
 export const metadata = { title: "Deuda · Asistente de gastos" };
@@ -29,8 +40,20 @@ export default function DebtPage({ searchParams }: PageProps<"/deudas/detalle">)
   // El id va en ?id= (como /movimientos/editar): con una ruta [id] el menú, que lee
   // usePathname, no se podría prerenderizar.
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-      <SubHeader back="/deudas" backLabel="Volver a deudas" title="Deuda" />
+    <div className="flex w-full flex-col gap-4">
+      <header className="flex flex-col gap-3">
+        <Link
+          href="/deudas"
+          className="flex w-fit items-center gap-1.5 rounded-full py-1 pr-2 text-sm font-semibold text-muted hover:text-foreground"
+        >
+          <ChevronLeftIcon className="size-4" />
+          Volver a deudas
+        </Link>
+        <div>
+          <h1 className="text-[26px] font-extrabold tracking-tight">Detalle de deuda</h1>
+          <p className="text-sm text-muted">Abonos, historial de pagos y liquidación</p>
+        </div>
+      </header>
       <Suspense fallback={<Loading />}>
         <Debt searchParams={searchParams} />
       </Suspense>
@@ -58,71 +81,131 @@ async function Debt({ searchParams }: Pick<PageProps<"/deudas/detalle">, "search
   const iOwe = debt.direction === "i_owe";
   const back = `/deudas/detalle?id=${debt.id}`;
 
+  const tone = debtTone(debt);
+  const done = debt.status === "settled";
+  const { paid, pct } = debtProgress(debt.amount, debt.remaining);
+
   return (
     <>
       {search.pagado ? (
         <Notice>
-          {debt.status === "settled"
+          {done
             ? "Guardado. La deuda quedó saldada."
             : `Guardado. Quedan ${money(debt.remaining, debt)}.`}
         </Notice>
       ) : null}
-      <Card>
-        <p className="text-[17px] font-bold">
-          {iOwe
-            ? `Le debes ${money(debt.amount, debt)} a ${debt.counterparty}`
-            : `${debt.counterparty} te debe ${money(debt.amount, debt)}`}
-        </p>
-        {debt.description ? <p className="text-sm text-muted">{debt.description}</p> : null}
-        <p className="text-sm font-bold text-warn">
-          {debt.status === "settled"
-            ? "Liquidada"
-            : debt.status === "partial"
-              ? `Quedan ${money(debt.remaining, debt)}`
-              : "Pendiente"}
-        </p>
+      <section
+        aria-label="Resumen de la deuda"
+        className={`flex flex-col gap-4 rounded-3xl border bg-[#181a20] p-5 sm:p-6 ${tone.border}`}
+      >
+        <div className="flex items-center gap-3">
+          <Avatar name={debt.counterparty} tone={tone} size="size-12 text-lg" />
+          <div className="flex flex-1 flex-col gap-0.5">
+            <span className="text-[15px] font-bold">{debt.counterparty}</span>
+            <span className="text-xs text-muted">
+              {iOwe ? `Le debes a ${debt.counterparty}` : `${debt.counterparty} te debe`}
+            </span>
+          </div>
+          <Pill tone={tone}>{done ? statusLabel(debt) : iOwe ? "Pendiente" : "Por cobrar"}</Pill>
+        </div>
+        <div className="flex flex-col gap-1">
+          <p className="text-[17px] font-bold">{debtTitle(debt)}</p>
+          <p className="text-[28px] leading-tight font-extrabold tracking-tight sm:text-[32px]">
+            {done ? (iOwe ? "Saldada" : "Cobrada") : `Quedan ${money(debt.remaining, debt)}`}
+          </p>
+          <p className="text-sm text-faint">Monto original: {money(debt.amount, debt)}</p>
+        </div>
         <DebtProgressBar debt={debt} />
-      </Card>
+        <div className="flex flex-wrap gap-2">
+          <MetaChip>Creada el {formatDateTime(debt.incurredAt, user.timezone)}</MetaChip>
+          <MetaChip>{debt.description ?? "Sin descripción"}</MetaChip>
+          <MetaChip>Moneda: {CURRENCY_LABELS[debt.currency]}</MetaChip>
+        </div>
+      </section>
 
-      {debt.status !== "settled" ? (
-        <PayDebtForm
-          key={debt.remaining}
-          debt={debt}
-          accounts={accounts}
-          rates={balances.map(({ currency, rateSource, rateFetchedAt }) => ({
-            currency,
-            rateSource,
-            rateFetchedAt,
-          }))}
-          now={requestNow()}
-        />
-      ) : null}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] md:items-start">
+        {done ? (
+          <Card title="Deuda saldada">
+            <p className="text-sm text-muted">
+              {iOwe
+                ? "Ya le pagaste todo. Si un pago se anotó por error, bórralo del historial."
+                : "Ya te pagó todo. Si un cobro se anotó por error, bórralo del historial."}
+            </p>
+          </Card>
+        ) : (
+          <Card title={iOwe ? "Registrar abono o pago" : "Registrar cobro"}>
+            <p className="-mt-2 text-sm text-muted">
+              Saldo pendiente: {money(debt.remaining, debt)}
+            </p>
+            <PayDebtForm
+              key={debt.remaining}
+              debt={debt}
+              accounts={accounts}
+              rates={balances.map(({ currency, rateSource, rateFetchedAt }) => ({
+                currency,
+                rateSource,
+                rateFetchedAt,
+              }))}
+              now={requestNow()}
+            />
+          </Card>
+        )}
 
-      {payments.length > 0 ? (
-        <section className="flex flex-col gap-2.5">
-          <h2 className="text-[17px] font-bold">{iOwe ? "Pagos" : "Cobros"}</h2>
-          <ul className="flex flex-col gap-2.5" aria-label={iOwe ? "Pagos" : "Cobros"}>
-            {payments.map((p) => (
-              <PaymentItem
-                key={p.id}
-                payment={p}
-                timeZone={user.timezone}
-                kindLabel={iOwe ? "pago" : "cobro"}
-                back={back}
-              />
-            ))}
-          </ul>
-        </section>
-      ) : null}
+        <div className="flex flex-col gap-4">
+          <Card title={`Historial de ${iOwe ? "pagos" : "cobros"} (${payments.length})`}>
+            {payments.length === 0 ? (
+              <p className="text-sm text-muted">
+                Todavía no hay {iOwe ? "pagos" : "cobros"}. Cada abono aparece aquí.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-2" aria-label={iOwe ? "Pagos" : "Cobros"}>
+                {payments.map((p) => (
+                  <PaymentItem
+                    key={p.id}
+                    payment={p}
+                    timeZone={user.timezone}
+                    kindLabel={iOwe ? "pago" : "cobro"}
+                    back={back}
+                  />
+                ))}
+              </ul>
+            )}
+            <dl className="grid grid-cols-2 gap-3 rounded-[18px] bg-white/[0.04] p-4">
+              <div className="flex flex-col gap-0.5">
+                <dt className="text-xs text-faint">Total {iOwe ? "pagado" : "cobrado"}</dt>
+                <dd className="text-[15px] font-extrabold">
+                  {money(paid, debt)}{" "}
+                  <span className="block text-xs font-semibold text-faint">({pct} %)</span>
+                </dd>
+              </div>
+              <div className="flex flex-col gap-0.5 border-l border-line pl-3">
+                <dt className="text-xs text-faint">Falta</dt>
+                <dd className="text-[15px] font-extrabold">
+                  {money(debt.remaining, debt)}{" "}
+                  <span className="block text-xs font-semibold text-faint">({100 - pct} %)</span>
+                </dd>
+              </div>
+            </dl>
+          </Card>
 
-      {/* Con pagos no se anula (debt_has_payments): solo se ofrece sin ninguno. */}
-      {payments.length === 0 ? (
-        <DeleteButton
-          action={deleteEntryAction.bind(null, "debt", debt.id, "/deudas?anulada=1")}
-          label="Anular deuda"
-          confirmText="¿Anular esta deuda? Desaparece de la lista y no se puede deshacer."
-        />
-      ) : null}
+          {/* Con pagos no se anula (debt_has_payments): solo se ofrece sin ninguno. */}
+          {payments.length === 0 ? (
+            <DeleteButton
+              action={deleteEntryAction.bind(null, "debt", debt.id, "/deudas?anulada=1")}
+              label="Anular deuda"
+              confirmText="¿Anular esta deuda? Desaparece de la lista y no se puede deshacer."
+            />
+          ) : null}
+        </div>
+      </div>
+
+      <Tip>
+        <strong className="text-foreground">Tip:</strong> puedes abonar por partes o liquidar todo
+        de una vez. También puedes escribirle al bot:{" "}
+        {iOwe
+          ? `«le pagué 20 dólares a ${debt.counterparty}».`
+          : `«${debt.counterparty} me pagó 20 dólares».`}
+      </Tip>
     </>
   );
 }
@@ -140,8 +223,9 @@ function PaymentItem({
 }) {
   const what = `${formatAmount(p.amount, p.currency)} ${CURRENCY_LABELS[p.currency]}`;
   return (
-    <li className="glass flex items-center gap-3 rounded-[18px] px-4 py-3">
-      <div className="flex flex-1 flex-col gap-0.5">
+    <li className="flex items-center gap-3 rounded-[18px] border border-line bg-white/[0.03] px-3.5 py-3">
+      <CheckCircleIcon className="size-6 flex-none text-positive" />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[15px] font-bold">
           {what}
           {p.paidAmount !== null && p.paidCurrency ? (
@@ -169,5 +253,23 @@ function PaymentItem({
         <TrashIcon className="size-[18px]" />
       </DeleteButton>
     </li>
+  );
+}
+
+function CheckCircleIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8.5 12.5 2.5 2.5 4.5-5" />
+    </svg>
   );
 }

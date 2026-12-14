@@ -2,7 +2,18 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { DebtProgressBar } from "@/components/debt-progress";
-import { SendIcon } from "@/components/icons";
+import {
+  Avatar,
+  debtTitle,
+  debtTone,
+  directionTone,
+  MetaChip,
+  money,
+  Pill,
+  statusLabel,
+  Tip,
+} from "@/components/debt-ui";
+import { ArrowInIcon, ChevronRightIcon, PlusIcon, WalletIcon } from "@/components/icons";
 import { Chip, Empty, LinkBanner, Loading, Notice } from "@/components/panel";
 import {
   type DebtDirection,
@@ -60,7 +71,16 @@ const DIRECTION_CHIPS = [
 export default function DebtsPage({ searchParams }: PageProps<"/deudas">) {
   return (
     <>
-      <h1 className="text-[26px] font-extrabold tracking-tight">Deudas</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[26px] font-extrabold tracking-tight">Deudas</h1>
+        <Link
+          href="/nuevo/deuda"
+          className="btn-accent flex h-11 items-center gap-2 rounded-full px-5 text-sm font-bold"
+        >
+          <PlusIcon className="size-4" />
+          Nueva deuda
+        </Link>
+      </div>
       <Suspense fallback={<Loading />}>
         <Debts searchParams={searchParams} />
       </Suspense>
@@ -104,44 +124,87 @@ async function Debts({ searchParams }: Pick<PageProps<"/deudas">, "searchParams"
   const owe = pendingByCurrency(shown.filter((t) => t.direction === "i_owe"));
   const owed = pendingByCurrency(shown.filter((t) => t.direction === "owed_to_me"));
 
+  const open = all.filter((d) => d.status !== "settled");
+  const oweCount = open.filter((d) => d.direction === "i_owe").length;
+  const owedCount = open.length - oweCount;
+  const counts = { undefined: open.length, i_owe: oweCount, owed_to_me: owedCount };
+  const currencies = CURRENCIES.filter((c) => all.some((d) => d.currency === c));
+
   return (
     <>
+      <div className="-mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+        <span>Lo que debes y lo que te deben</span>
+        <Pill tone={directionTone("i_owe")}>{oweCount} por pagar</Pill>
+        <Pill tone={directionTone("owed_to_me")}>{owedCount} por cobrar</Pill>
+      </div>
       {search.anotada ? <Notice>Deuda anotada.</Notice> : null}
       {search.anulada ? <Notice>Deuda anulada.</Notice> : null}
-      <section aria-label="Total pendiente" className="grid grid-cols-2 gap-2.5">
-        <TotalCard title="Debes" totals={owe} empty="No le debes nada a nadie." />
-        <TotalCard title="Te deben" totals={owed} empty="Nadie te debe nada." />
+      <section aria-label="Total pendiente" className="grid gap-2.5 sm:grid-cols-2">
+        <TotalCard
+          title="Debes"
+          caption="Por pagar"
+          direction="i_owe"
+          href={hrefFor({
+            ...filters,
+            direction: filters.direction === "i_owe" ? undefined : "i_owe",
+          })}
+          active={filters.direction === "i_owe"}
+          totals={owe}
+          count={oweCount}
+          empty="No le debes nada a nadie."
+        />
+        <TotalCard
+          title="Te deben"
+          caption="Por cobrar"
+          direction="owed_to_me"
+          href={hrefFor({
+            ...filters,
+            direction: filters.direction === "owed_to_me" ? undefined : "owed_to_me",
+          })}
+          active={filters.direction === "owed_to_me"}
+          totals={owed}
+          count={owedCount}
+          empty="Nadie te debe nada."
+        />
       </section>
 
-      <nav
-        aria-label="Tipo de deuda"
-        className="grid grid-cols-3 rounded-full border border-line bg-field p-1 sm:max-w-sm"
-      >
-        {DIRECTION_CHIPS.map(({ value, label }) => (
-          <Chip
-            key={label}
-            solid
-            href={hrefFor({ ...filters, direction: value })}
-            active={filters.direction === value}
-          >
-            {label}
-          </Chip>
-        ))}
-      </nav>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <nav
+          aria-label="Tipo de deuda"
+          className="grid grid-cols-3 rounded-full border border-line bg-field p-1 sm:max-w-md lg:flex-none"
+        >
+          {DIRECTION_CHIPS.map(({ value, label }) => (
+            <Chip
+              key={label}
+              solid
+              href={hrefFor({ ...filters, direction: value })}
+              active={filters.direction === value}
+            >
+              {label} ({counts[value ?? "undefined"]})
+            </Chip>
+          ))}
+        </nav>
 
-      <nav
-        aria-label="Moneda"
-        className="scrollbar-none -mx-5 -my-1 flex gap-2 overflow-x-auto px-5 py-1 sm:mx-0 sm:px-0"
-      >
-        <Chip href={hrefFor({ ...filters, currency: undefined })} active={!filters.currency}>
-          Todas
-        </Chip>
-        {CURRENCIES.map((c) => (
-          <Chip key={c} href={hrefFor({ ...filters, currency: c })} active={filters.currency === c}>
-            {CURRENCY_LABELS[c]}
-          </Chip>
-        ))}
-      </nav>
+        {currencies.length > 1 ? (
+          <nav
+            aria-label="Moneda"
+            className="scrollbar-none -mx-5 -my-1 flex gap-2 overflow-x-auto px-5 py-1 sm:mx-0 sm:px-0"
+          >
+            <Chip href={hrefFor({ ...filters, currency: undefined })} active={!filters.currency}>
+              Todas
+            </Chip>
+            {currencies.map((c) => (
+              <Chip
+                key={c}
+                href={hrefFor({ ...filters, currency: c })}
+                active={filters.currency === c}
+              >
+                {CURRENCY_LABELS[c]}
+              </Chip>
+            ))}
+          </nav>
+        ) : null}
+      </div>
 
       {people.length > 1 ? (
         <nav
@@ -152,18 +215,18 @@ async function Debts({ searchParams }: Pick<PageProps<"/deudas">, "searchParams"
             Todas las personas
           </Chip>
           {people.map(([key, name]) => (
-            <Chip
+            <PersonChip
               key={key}
               href={hrefFor({ ...filters, person: key })}
               active={filters.person === key}
-            >
-              {name}
-            </Chip>
+              name={name}
+              detail={personDetail(open.filter((d) => d.counterpartyKey === key))}
+            />
           ))}
         </nav>
       ) : null}
 
-      <h2 className="text-[17px] font-bold">Pendientes</h2>
+      <h2 className="text-[17px] font-bold">Pendientes ({pending.length})</h2>
       {pending.length === 0 ? (
         <Empty>
           {all.length === 0
@@ -180,7 +243,7 @@ async function Debts({ searchParams }: Pick<PageProps<"/deudas">, "searchParams"
 
       {settled.length > 0 ? (
         <>
-          <h2 className="text-[17px] font-bold">Liquidadas</h2>
+          <h2 className="text-[17px] font-bold">Liquidadas ({settled.length})</h2>
           <ul className="flex flex-col gap-2.5" aria-label="Deudas liquidadas">
             {settled.map((d) => (
               <DebtItem key={d.id} debt={d} timeZone={user.timezone} />
@@ -189,27 +252,106 @@ async function Debts({ searchParams }: Pick<PageProps<"/deudas">, "searchParams"
         </>
       ) : null}
 
-      <p className="flex items-start gap-2 text-xs text-muted">
-        <SendIcon className="mt-px size-4 flex-none" strokeWidth={1.8} />
-        Toca una deuda para pagarla, ver sus pagos o anularla. También puedes escribirle al bot: «le
-        debo 20 dólares a miguel» o «le pagué a miguel».
-      </p>
+      <Tip>
+        <strong className="text-foreground">Tip:</strong> toca una deuda para abonar, ver su
+        historial de pagos o anularla. También puedes escribirle al bot: «le debo 20 dólares a
+        miguel» o «le pagué a miguel».
+      </Tip>
     </>
+  );
+}
+
+/** Lo pendiente con una persona, por moneda: «Debes 14,00 USDT» o «Te debe 50.000 COP». */
+function personDetail(open: DebtRow[]): string {
+  if (open.length === 0) return "Al día";
+  const parts = (["i_owe", "owed_to_me"] as const).flatMap((dir) => {
+    const byCurrency = new Map<Currency, number>();
+    for (const d of open.filter((x) => x.direction === dir)) {
+      byCurrency.set(d.currency, (byCurrency.get(d.currency) ?? 0) + d.remaining);
+    }
+    if (byCurrency.size === 0) return [];
+    const amounts = CURRENCIES.filter((c) => byCurrency.has(c))
+      .map((c) => money(byCurrency.get(c) ?? 0, c))
+      .join(" + ");
+    return [`${dir === "i_owe" ? "Debes" : "Te debe"} ${amounts}`];
+  });
+  return parts.join(" · ");
+}
+
+function PersonChip({
+  href,
+  active,
+  name,
+  detail,
+}: {
+  href: string;
+  active: boolean;
+  name: string;
+  detail: string;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "true" : undefined}
+      className={
+        "flex h-12 flex-none items-center gap-2.5 rounded-full py-1 pr-4 pl-1.5 whitespace-nowrap " +
+        (active ? "border border-accent bg-accent/15" : "glass hover:bg-white/[0.06]")
+      }
+    >
+      <span
+        aria-hidden="true"
+        className="grid size-9 place-items-center rounded-full bg-background text-[13px] font-extrabold"
+      >
+        {name.trim().charAt(0).toUpperCase()}
+      </span>
+      <span className="flex flex-col leading-tight">
+        <span className="text-[13px] font-bold">{name}</span>
+        <span className="text-[11px] text-faint">{detail}</span>
+      </span>
+    </Link>
   );
 }
 
 function TotalCard({
   title,
+  caption,
+  direction,
+  href,
+  active,
   totals,
+  count,
   empty,
 }: {
   title: string;
+  caption: string;
+  direction: DebtDirection;
+  href: string;
+  active: boolean;
   totals: [Currency, number][];
+  count: number;
   empty: string;
 }) {
+  const tone = directionTone(direction);
+  const Icon = direction === "i_owe" ? WalletIcon : ArrowInIcon;
   return (
-    <div className="glass flex min-w-0 flex-col gap-1.5 rounded-3xl px-4 py-4 sm:px-5">
-      <p className="text-[13px] font-semibold text-muted">{title}</p>
+    <Link
+      href={href}
+      aria-current={active ? "true" : undefined}
+      className={
+        `flex min-w-0 flex-col gap-3 rounded-3xl border bg-[#181a20] px-4 py-4 transition-colors hover:bg-[#1e2329] sm:px-5 ${tone.border} ` +
+        (active ? tone.bg : "")
+      }
+    >
+      <div className="flex items-center gap-3">
+        <span className={`grid size-10 place-items-center rounded-xl ${tone.bg} ${tone.text}`}>
+          <Icon className="size-5" strokeWidth={1.8} />
+        </span>
+        <span className="flex flex-1 flex-col leading-tight">
+          <span className="text-[15px] font-bold">{title}</span>
+          <span className="text-xs text-faint">{caption}</span>
+        </span>
+        <ChevronRightIcon className="size-4 text-faint" />
+      </div>
       {totals.length === 0 ? (
         <p className="text-sm text-muted">{empty}</p>
       ) : (
@@ -225,49 +367,59 @@ function TotalCard({
           ))}
         </ul>
       )}
-    </div>
+      <p className="mt-auto text-xs text-faint">
+        {count === 1 ? "1 pendiente" : `${count} pendientes`}
+      </p>
+    </Link>
   );
 }
 
 function DebtItem({ debt: d, timeZone }: { debt: DebtRow; timeZone: string }) {
   const done = d.status === "settled";
-  const money = `${formatAmount(d.amount, d.currency)} ${CURRENCY_LABELS[d.currency]}`;
-  const who = d.direction === "i_owe" ? `Le debes ${money} a ${d.counterparty}` : null;
+  const tone = debtTone(d);
   return (
     <li>
       <Link
         href={`/deudas/detalle?id=${d.id}`}
-        className="glass flex flex-col gap-1.5 rounded-[18px] px-4 py-3.5 hover:bg-white/[0.06]"
+        className={
+          "glass grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 rounded-[18px] px-4 py-3.5 hover:bg-white/[0.06] md:grid-cols-[auto_minmax(0,1.1fr)_minmax(0,1fr)_auto] md:gap-x-5 " +
+          (done ? "opacity-80" : "")
+        }
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <Avatar name={d.counterparty} tone={tone} />
+        <div className="flex min-w-0 flex-col gap-1">
           <span className={"text-[15px] font-bold " + (done ? "text-muted line-through" : "")}>
-            {who ?? `${d.counterparty} te debe ${money}`}
+            {debtTitle(d)}
           </span>
-          <span
-            className={
-              "rounded-full px-2.5 py-1 text-xs font-bold " +
-              (done
-                ? "bg-white/10 text-muted"
-                : d.direction === "i_owe"
-                  ? "bg-danger/15 text-[#ff7a8a]"
-                  : "bg-positive/15 text-positive")
-            }
-          >
-            {done
-              ? "Liquidada"
-              : d.status === "partial"
-                ? `Pendiente ${formatAmount(d.remaining, d.currency)} ${CURRENCY_LABELS[d.currency]}`
-                : "Pendiente"}
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-faint">
+            <MetaChip>
+              <span className={done ? "line-through" : ""}>
+                {d.description ?? "Sin descripción"}
+              </span>
+            </MetaChip>
+            <span>
+              {formatDateTime(d.incurredAt, timeZone)}
+              {done && d.lastPaidAt ? ` · pagada el ${formatDateTime(d.lastPaidAt, timeZone)}` : ""}
+            </span>
           </span>
         </div>
-        <div className="flex flex-col gap-0.5 text-xs text-muted sm:flex-row sm:justify-between sm:gap-4">
-          <span className={done ? "line-through" : ""}>{d.description ?? "Sin descripción"}</span>
-          <span className="text-faint">
-            {formatDateTime(d.incurredAt, timeZone)}
-            {done && d.lastPaidAt ? ` · pagada el ${formatDateTime(d.lastPaidAt, timeZone)}` : ""}
-          </span>
+        <div className="col-span-3 col-start-1 flex flex-col gap-2 md:col-span-1 md:col-start-3 md:row-start-1">
+          <Pill tone={tone}>{statusLabel(d)}</Pill>
+          <DebtProgressBar debt={d} />
         </div>
-        <DebtProgressBar debt={d} />
+        <span className="col-start-3 row-start-1 flex items-center gap-2 md:col-start-4">
+          {done ? null : (
+            <span
+              className={
+                "hidden rounded-full border px-3 py-1.5 text-xs font-bold sm:inline " +
+                (d.direction === "i_owe" ? "border-line" : "border-positive/40 text-positive")
+              }
+            >
+              {d.direction === "i_owe" ? "Abonar" : "Cobrar"}
+            </span>
+          )}
+          <ChevronRightIcon className="size-4 text-faint" />
+        </span>
       </Link>
     </li>
   );
